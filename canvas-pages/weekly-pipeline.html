@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="page-icon" content="dashboard">
+<title>Weekly Pipeline</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap');
+
+:root {
+  --bg: #08090e;
+  --s0: rgba(255,255,255,0.025);
+  --s1: rgba(255,255,255,0.04);
+  --s2: rgba(255,255,255,0.06);
+  --s3: rgba(255,255,255,0.09);
+  --sh: rgba(255,255,255,0.12);
+  --b0: rgba(255,255,255,0.06);
+  --b1: rgba(255,255,255,0.09);
+  --b2: rgba(255,255,255,0.14);
+  --t1: #f0f2f5;
+  --t2: #8b92a5;
+  --t3: #505872;
+  --t4: #333b50;
+  --blue: #3b82f6;
+  --blue-s: rgba(59,130,246,0.10);
+  --blue-b: rgba(59,130,246,0.20);
+  --red: #f43f5e;
+  --red-s: rgba(244,63,94,0.10);
+  --red-b: rgba(244,63,94,0.20);
+  --green: #10b981;
+  --green-s: rgba(16,185,129,0.10);
+  --green-b: rgba(16,185,129,0.20);
+  --amber: #f59e0b;
+  --amber-s: rgba(245,158,11,0.10);
+  --amber-b: rgba(245,158,11,0.20);
+  --violet: #8b5cf6;
+  --violet-s: rgba(139,92,246,0.10);
+  --violet-b: rgba(139,92,246,0.20);
+  --cyan: #22d3ee;
+  --cyan-s: rgba(34,211,238,0.10);
+  --cyan-b: rgba(34,211,238,0.20);
+  --r: 14px;
+  --rs: 10px;
+  --rxs: 6px;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:'DM Sans',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  background:var(--bg);color:var(--t1);font-size:14px;line-height:1.5;
+  min-height:100vh;-webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+
+/* Noise texture overlay */
+body::before{
+  content:'';position:fixed;inset:0;z-index:999;pointer-events:none;
+  opacity:0.018;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:128px 128px;
+}
+
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--b0);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--b1)}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}}
+
+/* Ambient */
+.ambient{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(100px)}
+
+/* Nav */
+nav{
+  position:sticky;top:0;z-index:50;
+  backdrop-filter:blur(24px) saturate(1.2);-webkit-backdrop-filter:blur(24px) saturate(1.2);
+  background:rgba(8,9,14,0.65);
+  border-bottom:1px solid var(--b0);
+  padding:0 28px;height:52px;
+  display:flex;align-items:center;gap:14px;
+}
+.nav-mark{
+  width:30px;height:30px;border-radius:9px;
+  background:linear-gradient(135deg,#065f46,#10b981);
+  display:grid;place-items:center;flex-shrink:0;
+  box-shadow:0 0 24px rgba(16,185,129,0.15),inset 0 1px 0 rgba(255,255,255,0.15);
+}
+.nav-title{font-size:14px;font-weight:700;letter-spacing:-0.3px;color:var(--t1)}
+.nav-sep{width:1px;height:16px;background:var(--b0)}
+.nav-sub{font-size:12px;font-weight:500;color:var(--t3)}
+.nav-r{margin-left:auto;display:flex;align-items:center;gap:10px}
+.pill{
+  font-size:10px;font-weight:700;letter-spacing:0.04em;padding:3px 10px;
+  border-radius:6px;display:flex;align-items:center;gap:5px;
+}
+.pill-g{background:var(--green-s);color:var(--green);border:1px solid var(--green-b)}
+.pill-g::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--green);animation:blink 2s ease infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* Layout */
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:24px 28px 40px}
+
+/* Bento grid */
+.bento{
+  display:grid;
+  grid-template-columns:repeat(12,1fr);
+  gap:14px;
+  margin-bottom:24px;
+}
+@media(max-width:800px){.bento{grid-template-columns:repeat(6,1fr)}}
+@media(max-width:500px){.bento{grid-template-columns:1fr}}
+
+/* Card base */
+.c{
+  background:var(--s0);
+  border:1px solid var(--b0);
+  border-radius:var(--r);
+  padding:20px;
+  position:relative;
+  overflow:hidden;
+  transition:border-color 220ms,transform 220ms,box-shadow 220ms;
+}
+.c:hover{border-color:var(--b2);transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,0,0,0.35)}
+
+/* Glow line at top */
+.c::before{content:'';position:absolute;top:0;left:20%;right:20%;height:1px;opacity:0;transition:opacity 220ms}
+.c:hover::before{opacity:1}
+.c-green::before{background:linear-gradient(90deg,transparent,var(--green),transparent)}
+.c-amber::before{background:linear-gradient(90deg,transparent,var(--amber),transparent)}
+.c-blue::before{background:linear-gradient(90deg,transparent,var(--blue),transparent)}
+.c-violet::before{background:linear-gradient(90deg,transparent,var(--violet),transparent)}
+.c-cyan::before{background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
+.c-red::before{background:linear-gradient(90deg,transparent,var(--red),transparent)}
+
+/* Span helpers */
+.s2{grid-column:span 2}
+.s3{grid-column:span 3}
+.s4{grid-column:span 4}
+.s5{grid-column:span 5}
+.s6{grid-column:span 6}
+.s7{grid-column:span 7}
+.s8{grid-column:span 8}
+.s12{grid-column:span 12}
+@media(max-width:800px){.s2,.s3,.s4,.s5,.s6,.s7,.s8{grid-column:span 6}}
+@media(max-width:500px){.s2,.s3,.s4,.s5,.s6,.s7,.s8,.s12{grid-column:span 1}}
+
+/* KPI */
+.kpi-icon{
+  width:32px;height:32px;border-radius:var(--rs);
+  display:grid;place-items:center;margin-bottom:14px;
+}
+.kpi-label{font-size:11px;font-weight:600;color:var(--t3);letter-spacing:0.03em;margin-bottom:6px}
+.kpi-row{display:flex;align-items:baseline;gap:6px}
+.kpi-val{font-size:34px;font-weight:700;letter-spacing:-1.5px;line-height:1}
+.kpi-unit{font-size:14px;font-weight:600;color:var(--t3)}
+.kpi-spark{margin-top:12px;height:28px}
+.kpi-desc{font-size:11px;font-weight:500;color:var(--t3);margin-top:8px}
+
+/* Section titles */
+.sec-title{
+  font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;
+  color:var(--t3);margin-bottom:14px;display:flex;align-items:center;gap:6px;
+}
+
+/* Funnel */
+.funnel{display:flex;flex-direction:column;gap:8px}
+.funnel-row{display:flex;align-items:center;gap:12px}
+.funnel-label{
+  width:100px;font-size:12px;font-weight:600;color:var(--t2);
+  text-align:right;flex-shrink:0;
+}
+@media(max-width:500px){.funnel-label{width:70px;font-size:11px}}
+.funnel-track{
+  flex:1;background:var(--s1);border-radius:6px;height:30px;
+  overflow:hidden;border:1px solid var(--b0);
+}
+.funnel-fill{
+  height:100%;border-radius:6px;display:flex;align-items:center;
+  padding:0 12px;font-size:11px;font-weight:700;color:#fff;
+  transition:width 600ms cubic-bezier(.34,1.56,.64,1);
+}
+.funnel-amt{
+  font-size:13px;font-weight:700;width:65px;text-align:right;flex-shrink:0;
+}
+.funnel-pct{font-size:11px;font-weight:600;color:var(--t4);width:40px;flex-shrink:0}
+
+/* Daily revenue bars */
+.daily-bars{display:flex;align-items:flex-end;gap:8px;height:160px;padding-bottom:28px}
+.day-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.day-val{font-size:11px;font-weight:700;color:var(--t1)}
+.day-bar{width:100%;border-radius:4px 4px 1px 1px;min-height:2px;transition:height 500ms cubic-bezier(.34,1.56,.64,1)}
+.day-label{font-size:11px;font-weight:600;color:var(--t3)}
+.day-jobs{font-size:10px;font-weight:500;color:var(--t4)}
+
+/* Donut */
+.donut-wrap{display:flex;align-items:center;gap:20px}
+.donut-svg{flex-shrink:0}
+.dl{display:flex;flex-direction:column;gap:8px;flex:1}
+.dl-item{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--t2)}
+.dl-dot{width:8px;height:8px;border-radius:3px;flex-shrink:0}
+.dl-val{margin-left:auto;font-weight:700;color:var(--t1);font-variant-numeric:tabular-nums}
+
+/* Deals table */
+.deals-wrap{padding:0}
+.deals-header{
+  padding:16px 20px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--b0);
+}
+.deals-header h3{font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px}
+.tab-bar{display:flex;gap:4px;flex-wrap:wrap}
+.tab{
+  padding:5px 12px;border-radius:7px;font-size:11px;font-weight:600;
+  cursor:pointer;border:1px solid var(--b0);color:var(--t3);
+  background:transparent;font-family:inherit;transition:all 160ms;
+  display:flex;align-items:center;gap:5px;
+}
+.tab:hover{border-color:var(--b1);color:var(--t2);background:var(--s1)}
+.tab.on{background:var(--blue-s);border-color:var(--blue-b);color:var(--blue)}
+.tab .tnum{
+  font-size:9px;font-weight:700;min-width:16px;height:16px;
+  display:grid;place-items:center;border-radius:4px;background:var(--s1);
+}
+.tab.on .tnum{background:var(--blue-s)}
+
+table{width:100%;border-collapse:collapse}
+thead th{
+  font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;
+  color:var(--t3);padding:10px 16px;text-align:left;
+  background:var(--s1);border-bottom:1px solid var(--b0);
+}
+thead th.r{text-align:right}
+tbody tr{border-bottom:1px solid var(--b0);transition:background 100ms}
+tbody tr:hover{background:var(--s1)}
+tbody tr:last-child{border-bottom:none}
+td{padding:12px 16px;font-size:13px}
+td.r{text-align:right}
+
+.d-name{font-weight:700;color:var(--t1);letter-spacing:-0.2px}
+.d-cust{font-size:11px;font-weight:500;color:var(--t3);margin-top:2px}
+.d-val{font-weight:700;color:var(--green);font-variant-numeric:tabular-nums}
+.d-val.lost{color:var(--red);text-decoration:line-through;opacity:0.6}
+
+.stag{
+  font-size:9px;font-weight:700;padding:3px 8px;border-radius:5px;
+  display:inline-block;letter-spacing:0.03em;text-transform:uppercase;
+}
+.stag-new{background:var(--blue-s);color:var(--blue);border:1px solid var(--blue-b)}
+.stag-quoted{background:var(--amber-s);color:var(--amber);border:1px solid var(--amber-b)}
+.stag-negotiation{background:var(--violet-s);color:var(--violet);border:1px solid var(--violet-b)}
+.stag-won{background:var(--green-s);color:var(--green);border:1px solid var(--green-b)}
+.stag-lost{background:var(--red-s);color:var(--red);border:1px solid var(--red-b)}
+
+.age{font-size:12px;font-weight:600}
+.age-fresh{color:var(--green)}
+.age-aging{color:var(--amber)}
+.age-stale{color:var(--red)}
+
+.act-link{
+  font-size:11px;font-weight:600;color:var(--blue);cursor:pointer;
+  border:none;background:none;font-family:inherit;transition:color 160ms;
+  display:inline-flex;align-items:center;gap:4px;
+}
+.act-link:hover{color:var(--t1);text-decoration:underline}
+
+/* Insights */
+.insights{
+  display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px;
+}
+@media(max-width:600px){.insights{grid-template-columns:1fr}}
+.ins{
+  background:var(--s0);border:1px solid var(--b0);border-radius:var(--r);
+  padding:16px 18px;transition:border-color 220ms,transform 220ms,box-shadow 220ms;
+}
+.ins:hover{border-color:var(--b2);transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,0,0,0.3)}
+.ins.opp{border-left:3px solid var(--green)}
+.ins.alert{border-left:3px solid var(--red)}
+.ins.tip{border-left:3px solid var(--amber)}
+.ins.info{border-left:3px solid var(--blue)}
+.ins-title{
+  font-size:12px;font-weight:700;color:var(--t1);margin-bottom:5px;
+  display:flex;align-items:center;gap:7px;
+}
+.ins-text{font-size:12px;font-weight:400;color:var(--t2);line-height:1.65}
+.ins-text strong{color:var(--t1);font-weight:600}
+
+/* Footer */
+footer{
+  margin-top:32px;padding:20px 0;border-top:1px solid var(--b0);
+  display:flex;justify-content:center;gap:20px;flex-wrap:wrap;
+}
+.flink{
+  color:var(--t3);text-decoration:none;cursor:pointer;background:none;border:none;
+  font-family:inherit;font-size:11px;font-weight:600;transition:color 160ms;
+  letter-spacing:0.01em;
+}
+.flink:hover{color:var(--blue)}
+
+/* Animations */
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.au{animation:up 480ms cubic-bezier(.22,1,.36,1) forwards;opacity:0}
+.ap{animation:pop 400ms cubic-bezier(.22,1,.36,1) forwards;opacity:0}
+.d0{animation-delay:0ms}.d1{animation-delay:40ms}.d2{animation-delay:80ms}
+.d3{animation-delay:120ms}.d4{animation-delay:160ms}.d5{animation-delay:200ms}
+.d6{animation-delay:240ms}.d7{animation-delay:280ms}.d8{animation-delay:320ms}
+.d9{animation-delay:360ms}.d10{animation-delay:400ms}
+</style>
+</head>
+<body>
+
+<div class="ambient">
+  <div class="orb" style="width:500px;height:500px;top:-200px;left:15%;background:rgba(16,185,129,0.04)"></div>
+  <div class="orb" style="width:400px;height:400px;bottom:-100px;right:10%;background:rgba(139,92,246,0.03)"></div>
+</div>
+
+<nav>
+  <div class="nav-mark"><svg width="16" height="16" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg></div>
+  <span class="nav-title">Weekly Pipeline</span>
+  <div class="nav-sep"></div>
+  <span class="nav-sub">Revenue & Sales</span>
+  <div class="nav-r">
+    <span class="pill pill-g" id="navWeek"></span>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div id="kpis"></div>
+  <div id="funnel"></div>
+  <div class="bento" id="charts"></div>
+  <div id="deals"></div>
+  <div id="insights"></div>
+  <footer>
+    <button class="flink" onclick="say('Refresh my weekly pipeline numbers')">Refresh Pipeline</button>
+    <button class="flink" onclick="say('Follow up on all pending estimates over 3 days old')">Follow Up Stale Estimates</button>
+    <button class="flink" onclick="say('Show me my call log briefing')">Call Log Briefing</button>
+  </footer>
+</div>
+
+<script>
+/* Lucide SVG icons */
+const I={
+  dollar:'<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+  clock:'<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  target:'<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+  tag:'<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>',
+  users:'<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  filter:'<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>',
+  bar:'<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>',
+  pie:'<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>',
+  list:'<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>',
+  bulb:'<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>',
+  alert:'<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>',
+  trend:'<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
+  zap:'<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  arrowR:'<svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>',
+  check:'<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>',
+  x:'<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  search:'<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+  info:'<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+};
+
+/* ================================================================
+   DEMO DATA
+   ================================================================ */
+const P={
+  kpis:{
+    closedRevenue:{value:18400,trend:[8.2,11.5,9.8,14.2,12.6,16.1,18.4],label:"Closed Revenue",desc:"4 jobs completed this week"},
+    pendingEstimates:{value:32600,trend:[22.4,28.1,25.3,30.8,27.5,29.4,32.6],label:"Pending Estimates",desc:"7 open quotes outstanding"},
+    closeRate:{value:62,trend:[48,52,55,50,54,58,62],label:"Close Rate",desc:"vs 54% last week (+8pts)"},
+    avgTicket:{value:4600,trend:[3.2,3.8,3.5,4.1,3.9,4.0,4.6],label:"Avg Ticket",desc:"up from $4,000 last week"},
+    newLeads:{value:11,trend:[5,8,6,9,7,8,11],label:"New Leads",desc:"6 Google, 3 referral, 2 other"}
+  },
+
+  funnel:[
+    {stage:"New Leads",count:11,value:44000,pct:100,color:"var(--blue)"},
+    {stage:"Quoted",count:7,value:32600,pct:74,color:"var(--amber)"},
+    {stage:"Negotiation",count:3,value:16200,pct:37,color:"var(--violet)"},
+    {stage:"Won",count:4,value:18400,pct:42,color:"var(--green)"},
+    {stage:"Lost",count:2,value:5800,pct:13,color:"var(--red)"}
+  ],
+
+  daily:[
+    {day:"Mon",rev:3200,jobs:1},
+    {day:"Tue",rev:5800,jobs:2},
+    {day:"Wed",rev:1650,jobs:1},
+    {day:"Thu",rev:4500,jobs:2},
+    {day:"Fri",rev:3250,jobs:1},
+    {day:"Sat",rev:0,jobs:0},
+    {day:"Sun",rev:0,jobs:0}
+  ],
+
+  sources:[
+    {label:"Google",value:6,revenue:21000,color:"#3b82f6"},
+    {label:"Referral",value:3,revenue:11500,color:"#10b981"},
+    {label:"Emergency",value:2,revenue:1650,color:"#f43f5e"},
+    {label:"Returning",value:2,revenue:7200,color:"#f59e0b"}
+  ],
+
+  deals:[
+    {name:"Full HVAC Install",customer:"David Kim",value:8500,stage:"quoted",days:2,source:"Google",action:"Schedule site visit"},
+    {name:"System Replacement",customer:"Jennifer Walsh",value:6800,stage:"negotiation",days:5,source:"Returning",action:"Call to close deal"},
+    {name:"Commercial Refrigeration",customer:"Mike Thornton",value:1800,stage:"new",days:0,source:"Google",action:"Send info packet"},
+    {name:"Water Filtration System",customer:"Sarah Chen",value:2500,stage:"new",days:1,source:"Referral",action:"Schedule consultation"},
+    {name:"AC Repair + Tune-up",customer:"Maria Gonzalez",value:450,stage:"won",days:0,source:"Emergency",action:"Invoice sent"},
+    {name:"Pipe Repair",customer:"Tom Richardson",value:1200,stage:"won",days:0,source:"Emergency",action:"Job completed"},
+    {name:"Thermostat + Zone Control",customer:"Lisa Park",value:1500,stage:"quoted",days:1,source:"Google",action:"Follow up Thursday"},
+    {name:"Duct Cleaning & Mold",customer:"Nancy Miller",value:400,stage:"quoted",days:3,source:"Returning",action:"Check warranty"},
+    {name:"AC Install \u2014 Small Unit",customer:"Greg Thompson",value:3200,stage:"won",days:4,source:"Referral",action:"Scheduling install"},
+    {name:"Bathroom Remodel Plumbing",customer:"Amy Foster",value:2800,stage:"lost",days:7,source:"Google",action:"Lost to competitor"},
+    {name:"Water Heater Replace",customer:"Carlos Ruiz",value:3000,stage:"lost",days:6,source:"Google",action:"Went with referral"},
+    {name:"Maintenance Plan Signup",customer:"Robert James",value:149,stage:"quoted",days:2,source:"Existing",action:"Follow up Thursday"},
+    {name:"New AC System",customer:"Kelly Morrison",value:5800,stage:"won",days:3,source:"Referral",action:"Deposit collected"}
+  ],
+
+  insights:[
+    {type:"opp",title:"Jennifer Walsh ready to close",text:"Estimate #EST-0142 has been <strong>5 days</strong> in negotiation with no follow-up. She called asking about scheduling \u2014 this deal is ready to close. <strong>$6,800 at stake.</strong>"},
+    {type:"alert",title:"2 lost deals this week",text:"Amy Foster went with competitor (price), Carlos Ruiz chose a referral. <strong>$5,800 lost.</strong> Response time was 3+ days for both \u2014 faster quoting may prevent future losses."},
+    {type:"tip",title:"Close rate trending up",text:"62% this week vs 54% last week. <strong>Emergency calls converting at 100%</strong> \u2014 quick response time is your biggest competitive edge."},
+    {type:"info",title:"Lead source performance",text:"<strong>Google: 6 leads ($21K potential)</strong> \u2014 strongest channel. Referral: 3 leads ($11.5K). Emergency: 2 leads ($1.65K, 100% close). Returning: 2 leads ($7.2K)."}
+  ]
+};
+
+/* ================================================================
+   SPARKLINE SVG GENERATOR
+   ================================================================ */
+function sparkSVG(pts,w,h,color){
+  const max=Math.max(...pts,1),min=Math.min(...pts,0);
+  const range=max-min||1;
+  const coords=pts.map((v,i)=>{
+    const x=(i/(pts.length-1))*w;
+    const y=h-((v-min)/range)*h*0.85;
+    return `${x},${y}`;
+  });
+  const path=`M${coords.join(' L')}`;
+  const area=`${path} L${w},${h} L0,${h} Z`;
+  const gid='sg-'+color.replace(/[^a-z0-9]/g,'');
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none">
+    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${color}" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="url(#${gid})"/>
+    <path d="${path}" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+/* ================================================================
+   DONUT SVG GENERATOR
+   ================================================================ */
+function donutSVG(slices,size,thickness){
+  const r=(size-thickness)/2;
+  const cx=size/2,cy=size/2;
+  const circ=2*Math.PI*r;
+  const total=slices.reduce((s,sl)=>s+sl.value,0)||1;
+  let offset=0;
+  let paths='';
+  slices.forEach(sl=>{
+    const pct=sl.value/total;
+    const dash=pct*circ;
+    const gap=circ-dash;
+    paths+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${sl.color}" stroke-width="${thickness}"
+      stroke-dasharray="${dash} ${gap}" stroke-dashoffset="${-offset}" stroke-linecap="round"
+      style="transition:stroke-dasharray 600ms cubic-bezier(.34,1.56,.64,1),stroke-dashoffset 600ms"/>`;
+    offset+=dash;
+  });
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg)">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="${thickness}"/>
+    ${paths}
+  </svg>`;
+}
+
+/* ================================================================
+   RENDER
+   ================================================================ */
+let activeTab='all';
+
+function init(){
+  const now=new Date();
+  const mon=new Date(now);mon.setDate(now.getDate()-now.getDay()+1);
+  const fri=new Date(mon);fri.setDate(mon.getDate()+4);
+  document.getElementById('navWeek').textContent=
+    mon.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' \u2013 '+
+    fri.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  renderKPIs();
+  renderFunnel();
+  renderCharts();
+  renderDeals();
+  renderInsights();
+}
+
+function renderKPIs(){
+  const k=P.kpis;
+  document.getElementById('kpis').innerHTML=`<div class="bento">
+    <div class="c c-green s3 ap d0">
+      <div class="kpi-icon" style="background:var(--green-s);color:var(--green)">${I.dollar}</div>
+      <div class="kpi-label">${k.closedRevenue.label}</div>
+      <div class="kpi-row"><span class="kpi-val" style="color:var(--green)">$18.4k</span></div>
+      <div class="kpi-spark">${sparkSVG(k.closedRevenue.trend,200,28,'#10b981')}</div>
+      <div class="kpi-desc">${k.closedRevenue.desc}</div>
+    </div>
+    <div class="c c-amber s3 ap d1">
+      <div class="kpi-icon" style="background:var(--amber-s);color:var(--amber)">${I.clock}</div>
+      <div class="kpi-label">${k.pendingEstimates.label}</div>
+      <div class="kpi-row"><span class="kpi-val" style="color:var(--amber)">$32.6k</span></div>
+      <div class="kpi-spark">${sparkSVG(k.pendingEstimates.trend,200,28,'#f59e0b')}</div>
+      <div class="kpi-desc">${k.pendingEstimates.desc}</div>
+    </div>
+    <div class="c c-blue s2 ap d2">
+      <div class="kpi-icon" style="background:var(--blue-s);color:var(--blue)">${I.target}</div>
+      <div class="kpi-label">${k.closeRate.label}</div>
+      <div class="kpi-row"><span class="kpi-val" style="color:var(--blue)">62</span><span class="kpi-unit">%</span></div>
+      <div class="kpi-spark">${sparkSVG(k.closeRate.trend,200,28,'#3b82f6')}</div>
+      <div class="kpi-desc">${k.closeRate.desc}</div>
+    </div>
+    <div class="c c-violet s2 ap d3">
+      <div class="kpi-icon" style="background:var(--violet-s);color:var(--violet)">${I.tag}</div>
+      <div class="kpi-label">${k.avgTicket.label}</div>
+      <div class="kpi-row"><span class="kpi-val" style="color:var(--violet)">$4.6k</span></div>
+      <div class="kpi-spark">${sparkSVG(k.avgTicket.trend,200,28,'#8b5cf6')}</div>
+      <div class="kpi-desc">${k.avgTicket.desc}</div>
+    </div>
+    <div class="c c-cyan s2 ap d4">
+      <div class="kpi-icon" style="background:var(--cyan-s);color:var(--cyan)">${I.users}</div>
+      <div class="kpi-label">${k.newLeads.label}</div>
+      <div class="kpi-row"><span class="kpi-val" style="color:var(--cyan)">11</span></div>
+      <div class="kpi-spark">${sparkSVG(k.newLeads.trend,200,28,'#22d3ee')}</div>
+      <div class="kpi-desc">${k.newLeads.desc}</div>
+    </div>
+  </div>`;
+}
+
+function renderFunnel(){
+  document.getElementById('funnel').innerHTML=`<div class="c s12 au d5" style="margin-bottom:24px">
+    <div class="sec-title">${I.filter} SALES FUNNEL \u2014 THIS WEEK</div>
+    <div class="funnel">
+      ${P.funnel.map(f=>`
+        <div class="funnel-row">
+          <div class="funnel-label">${f.stage}</div>
+          <div class="funnel-track">
+            <div class="funnel-fill" style="width:${f.pct}%;background:${f.color}">${f.count} deals</div>
+          </div>
+          <div class="funnel-amt" style="color:${f.color}">$${(f.value/1000).toFixed(1)}k</div>
+          <div class="funnel-pct">${f.pct}%</div>
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+}
+
+function renderCharts(){
+  const max=Math.max(...P.daily.map(d=>d.rev),1);
+  const barsHTML=P.daily.map(d=>{
+    const pct=(d.rev/max)*100;
+    const col=d.rev>0?'var(--green)':'var(--s2)';
+    return `<div class="day-col">
+      <div class="day-val">${d.rev>0?'$'+(d.rev/1000).toFixed(1)+'k':'\u2014'}</div>
+      <div class="day-bar" style="height:${Math.max(pct,3)}%;background:${col}"></div>
+      <div class="day-label">${d.day}</div>
+      <div class="day-jobs">${d.jobs} job${d.jobs!==1?'s':''}</div>
+    </div>`;
+  }).join('');
+
+  const donut=donutSVG(P.sources,110,12);
+  const total=P.sources.reduce((s,sl)=>s+sl.revenue,0);
+  const legHTML=P.sources.map(s=>
+    `<div class="dl-item"><div class="dl-dot" style="background:${s.color}"></div>${s.label} (${s.value})<span class="dl-val">$${s.revenue>=1000?(s.revenue/1000).toFixed(1)+'k':s.revenue}</span></div>`
+  ).join('')+`<div class="dl-item" style="margin-top:4px;padding-top:6px;border-top:1px solid var(--b0)"><strong style="color:var(--t1);font-weight:700">Total</strong><span class="dl-val" style="color:var(--blue)">$${(total/1000).toFixed(1)}k</span></div>`;
+
+  document.getElementById('charts').innerHTML=`
+    <div class="c c-green s5 au d6">
+      <div class="sec-title">${I.bar} DAILY REVENUE</div>
+      <div class="daily-bars">${barsHTML}</div>
+    </div>
+    <div class="c s7 au d7">
+      <div class="sec-title">${I.pie} LEAD SOURCES</div>
+      <div class="donut-wrap">
+        <div class="donut-svg">${donut}</div>
+        <div class="dl">${legHTML}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderDeals(){
+  const counts={all:P.deals.length};
+  P.deals.forEach(d=>counts[d.stage]=(counts[d.stage]||0)+1);
+  const tabs=['all','new','quoted','negotiation','won','lost'];
+  const filtered=activeTab==='all'?P.deals:P.deals.filter(d=>d.stage===activeTab);
+
+  const rowsHTML=filtered.map(d=>{
+    const sc='stag-'+d.stage;
+    const sl=d.stage.charAt(0).toUpperCase()+d.stage.slice(1);
+    const ac=d.days<=1?'age-fresh':d.days<=4?'age-aging':'age-stale';
+    const vc=d.stage==='lost'?'d-val lost':'d-val';
+    return `<tr>
+      <td><div class="d-name">${d.name}</div><div class="d-cust">${d.customer}</div></td>
+      <td class="${vc}">$${d.value.toLocaleString()}</td>
+      <td><span class="stag ${sc}">${sl}</span></td>
+      <td><span class="age ${ac}">${d.days}d</span></td>
+      <td style="font-size:12px;color:var(--t3)">${d.source}</td>
+      <td><button class="act-link" onclick="say('Follow up with ${d.customer} about the ${d.name} quote')">${d.action} ${I.arrowR}</button></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('deals').innerHTML=`<div class="c s12 au d8" style="padding:0;margin-bottom:24px">
+    <div class="deals-header">
+      <h3>${I.list} Pipeline Deals (${P.deals.length})</h3>
+      <div class="tab-bar">
+        ${tabs.map(t=>`<button class="tab${activeTab===t?' on':''}" onclick="setTab('${t}')">${t==='all'?'All':t.charAt(0).toUpperCase()+t.slice(1)}<span class="tnum">${counts[t]||0}</span></button>`).join('')}
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Deal</th><th>Value</th><th>Stage</th><th>Age</th><th>Source</th><th></th></tr></thead>
+      <tbody>${rowsHTML}</tbody>
+    </table>
+  </div>`;
+}
+
+function renderInsights(){
+  const cfg={opp:{cls:'opp',icon:I.trend},alert:{cls:'alert',icon:I.alert},tip:{cls:'tip',icon:I.bulb},info:{cls:'info',icon:I.info}};
+  document.getElementById('insights').innerHTML=`
+    <div class="sec-title au d9" style="margin-bottom:14px">${I.zap} AI INSIGHTS</div>
+    <div class="insights">
+      ${P.insights.map((ins,i)=>{
+        const c=cfg[ins.type];
+        return `<div class="ins ${c.cls} au d${Math.min(i+9,10)}">
+          <div class="ins-title">${c.icon} ${ins.title}</div>
+          <div class="ins-text">${ins.text}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function setTab(t){activeTab=t;renderDeals()}
+function say(t){window.parent.postMessage({type:'canvas-action',action:'speak',text:t},'*')}
+
+init();
+</script>
+</body>
+</html>

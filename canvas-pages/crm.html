@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<meta name="page-icon" content="crm">
+<title>CRM</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --border: #334155;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --text: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-dim: #64748b;
+  --header-h: 44px;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Header bar */
+.crm-header {
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.crm-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.crm-header-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.crm-header-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+}
+
+.crm-header-user {
+  font-size: 12px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crm-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.crm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.crm-btn:hover {
+  background: rgba(59, 130, 246, 0.08);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.crm-btn:active {
+  background: rgba(59, 130, 246, 0.15);
+}
+
+.crm-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* Hide button text on narrow screens, keep icon */
+@media (max-width: 480px) {
+  .crm-btn-text { display: none; }
+  .crm-btn { padding: 0 8px; }
+}
+
+/* Main content area */
+.crm-body {
+  position: relative;
+  width: 100%;
+  height: calc(100% - var(--header-h));
+  overflow: hidden;
+}
+
+/* Iframe */
+.crm-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  background: var(--bg);
+}
+
+/* Loading overlay */
+.crm-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  z-index: 10;
+  gap: 16px;
+  transition: opacity 0.3s;
+}
+
+.crm-loading.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.crm-spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: crm-spin 0.8s linear infinite;
+}
+
+@keyframes crm-spin {
+  to { transform: rotate(360deg); }
+}
+
+.crm-loading-text {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+/* Error state */
+.crm-error {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  z-index: 10;
+  padding: 24px;
+  text-align: center;
+  gap: 12px;
+}
+
+.crm-error.visible {
+  display: flex;
+}
+
+.crm-error-icon {
+  width: 48px;
+  height: 48px;
+  color: var(--text-dim);
+}
+
+.crm-error-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.crm-error-msg {
+  font-size: 14px;
+  color: var(--text-secondary);
+  max-width: 360px;
+  line-height: 1.5;
+}
+
+.crm-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 24px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.crm-retry-btn:hover {
+  background: var(--accent-hover);
+}
+
+.crm-retry-btn:active {
+  background: #1d4ed8;
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="crm-header">
+  <div class="crm-header-left">
+    <svg class="crm-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+      <circle cx="9" cy="7" r="4"/>
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+      <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+    </svg>
+    <span class="crm-header-title">CRM</span>
+    <span class="crm-header-user" id="headerUser"></span>
+  </div>
+  <div class="crm-header-right">
+    <button class="crm-btn" id="refreshBtn" title="Reload CRM">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="23 4 23 10 17 10"/>
+        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+      </svg>
+      <span class="crm-btn-text">Reload</span>
+    </button>
+    <button class="crm-btn" id="openBtn" title="Open CRM in new tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+        <polyline points="15 3 21 3 21 9"/>
+        <line x1="10" y1="14" x2="21" y2="3"/>
+      </svg>
+      <span class="crm-btn-text">Open</span>
+    </button>
+  </div>
+</div>
+
+<!-- Body -->
+<div class="crm-body">
+  <!-- Loading overlay -->
+  <div class="crm-loading" id="loadingOverlay">
+    <div class="crm-spinner"></div>
+    <div class="crm-loading-text">Loading CRM...</div>
+  </div>
+
+  <!-- Error state -->
+  <div class="crm-error" id="errorOverlay">
+    <svg class="crm-error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    <div class="crm-error-title">CRM Unavailable</div>
+    <div class="crm-error-msg" id="errorMsg">
+      Could not connect to the CRM. It may be starting up or temporarily unavailable.
+    </div>
+    <button class="crm-retry-btn" id="retryBtn">Try Again</button>
+  </div>
+
+  <!-- CRM iframe (src set by JS) -->
+  <iframe class="crm-iframe" id="crmFrame" allow="clipboard-read; clipboard-write"></iframe>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var LOAD_TIMEOUT_MS = 30000;
+  var loadTimer = null;
+
+  var frame = document.getElementById('crmFrame');
+  var loadingOverlay = document.getElementById('loadingOverlay');
+  var errorOverlay = document.getElementById('errorOverlay');
+  var errorMsg = document.getElementById('errorMsg');
+  var headerUser = document.getElementById('headerUser');
+  var refreshBtn = document.getElementById('refreshBtn');
+  var openBtn = document.getElementById('openBtn');
+  var retryBtn = document.getElementById('retryBtn');
+
+  // Extract username from the parent page hostname
+  // Pattern: <username>.jam-bot.com -> username
+  function getUsername() {
+    var hostname = window.location.hostname;
+
+    // Handle direct hostname pattern: <user>.jam-bot.com
+    if (hostname.endsWith('.jam-bot.com')) {
+      var parts = hostname.replace('.jam-bot.com', '').split('.');
+      // Take the first part (handles nested subdomains like x.y.jam-bot.com)
+      return parts[0];
+    }
+
+    // Fallback: try parent frame hostname (canvas pages load inside OVU iframe)
+    try {
+      var parentHost = window.parent.location.hostname;
+      if (parentHost.endsWith('.jam-bot.com')) {
+        var parentParts = parentHost.replace('.jam-bot.com', '').split('.');
+        return parentParts[0];
+      }
+    } catch (e) {
+      // Cross-origin — can't access parent
+    }
+
+    // Last resort: localhost or unknown
+    return null;
+  }
+
+  function getCrmUrl(username) {
+    return 'https://' + username + '.crm.jam-bot.com';
+  }
+
+  function showLoading() {
+    loadingOverlay.classList.remove('hidden');
+    errorOverlay.classList.remove('visible');
+  }
+
+  function hideLoading() {
+    loadingOverlay.classList.add('hidden');
+  }
+
+  function showError(msg) {
+    if (loadTimer) {
+      clearTimeout(loadTimer);
+      loadTimer = null;
+    }
+    hideLoading();
+    errorMsg.textContent = msg || 'Could not connect to the CRM. It may be starting up or temporarily unavailable.';
+    errorOverlay.classList.add('visible');
+  }
+
+  function hideError() {
+    errorOverlay.classList.remove('visible');
+  }
+
+  function loadCrm(username) {
+    var url = getCrmUrl(username);
+
+    headerUser.textContent = username + '.crm.jam-bot.com';
+
+    showLoading();
+    hideError();
+
+    // Set up load timeout
+    if (loadTimer) clearTimeout(loadTimer);
+    loadTimer = setTimeout(function() {
+      // If still loading after timeout, still show the iframe
+      // (it may be a slow Twenty startup) but remove the spinner
+      hideLoading();
+    }, LOAD_TIMEOUT_MS);
+
+    frame.src = url;
+
+    // Open-in-new-tab button
+    openBtn.onclick = function() {
+      window.open(url, '_blank');
+    };
+  }
+
+  // Iframe load handler
+  frame.addEventListener('load', function() {
+    if (loadTimer) {
+      clearTimeout(loadTimer);
+      loadTimer = null;
+    }
+    hideLoading();
+    hideError();
+  });
+
+  // Iframe error handler — note: iframe onerror doesn't fire for HTTP errors,
+  // but it fires for network-level failures in some browsers
+  frame.addEventListener('error', function() {
+    showError('Failed to load the CRM. The service may be offline.');
+  });
+
+  // Refresh button
+  refreshBtn.addEventListener('click', function() {
+    var username = getUsername();
+    if (username) {
+      loadCrm(username);
+    }
+  });
+
+  // Retry button
+  retryBtn.addEventListener('click', function() {
+    var username = getUsername();
+    if (username) {
+      loadCrm(username);
+    }
+  });
+
+  // Initialize
+  var username = getUsername();
+
+  if (!username) {
+    showError('Could not determine your workspace. Please access this page from your JamBot domain (e.g., yourname.jam-bot.com).');
+    return;
+  }
+
+  loadCrm(username);
+
+})();
+</script>
+</body>
+</html>

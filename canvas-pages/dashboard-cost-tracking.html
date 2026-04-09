@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Plan - Token Usage & Cost Tracking</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0e17;
+    color: #e2e8f0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    padding: 24px;
+    min-height: 100vh;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 36px;
+    padding: 28px 32px;
+    background: linear-gradient(135deg, #1a0f2e 0%, #0f172a 50%, #0a1628 100%);
+    border: 1px solid #312e81;
+    border-radius: 16px;
+    position: relative;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #f59e0b, #ef4444, #8b5cf6, #06b6d4);
+  }
+  .header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin-bottom: 6px;
+  }
+  .header p { color: #64748b; font-size: 14px; }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 10px; background: #312e81; color: #a78bfa; }
+
+  /* ── Service Cost Grid ── */
+  .section { margin-bottom: 32px; }
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #1e293b;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title .icon { font-size: 22px; }
+
+  .service-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .service-card {
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .service-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+  }
+  .sc-llm::before { background: linear-gradient(90deg, #6366f1, #818cf8); }
+  .sc-tts::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .sc-suno::before { background: linear-gradient(90deg, #ec4899, #f472b6); }
+  .sc-vision::before { background: linear-gradient(90deg, #06b6d4, #22d3ee); }
+  .sc-free::before { background: linear-gradient(90deg, #22c55e, #4ade80); }
+
+  .sc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+  }
+  .sc-name { font-size: 15px; font-weight: 700; color: #f1f5f9; }
+  .sc-provider { font-size: 11px; color: #64748b; }
+  .sc-cost-badge {
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .cost-paid { background: #7f1d1d33; color: #fca5a5; border: 1px solid #7f1d1d; }
+  .cost-free { background: #14532d33; color: #86efac; border: 1px solid #14532d; }
+
+  .sc-details {
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.6;
+  }
+  .sc-detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 0;
+  }
+  .sc-detail-label { color: #64748b; }
+  .sc-detail-value { color: #e2e8f0; font-weight: 600; font-family: 'SF Mono', 'Courier New', monospace; font-size: 11px; }
+
+  .sc-source {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #1e293b;
+    font-size: 10px;
+    color: #475569;
+  }
+  .sc-source code {
+    display: block;
+    margin-top: 4px;
+    padding: 4px 8px;
+    background: #0a0e17;
+    border-radius: 4px;
+    font-family: 'SF Mono', 'Courier New', monospace;
+    font-size: 9px;
+    color: #64748b;
+  }
+
+  /* ── Cost Mockup Dashboard ── */
+  .cost-dashboard {
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 32px;
+  }
+  .cost-dashboard h2 {
+    font-size: 16px;
+    margin-bottom: 20px;
+    color: #f1f5f9;
+  }
+
+  .cost-summary-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .cost-stat {
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+  .cost-stat .amount {
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .cost-stat .label {
+    font-size: 11px;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .cost-stat .sub {
+    font-size: 10px;
+    color: #475569;
+    margin-top: 4px;
+  }
+  .amt-total { color: #f1f5f9; }
+  .amt-llm { color: #818cf8; }
+  .amt-tts { color: #fbbf24; }
+  .amt-suno { color: #f472b6; }
+
+  /* Per-user cost table */
+  .cost-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin-bottom: 20px;
+  }
+  .cost-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #475569;
+    border-bottom: 1px solid #1e293b;
+  }
+  .cost-table td {
+    padding: 10px 12px;
+    font-size: 12px;
+    border-bottom: 1px solid #0f172a;
+  }
+  .cost-table tr:hover td { background: #0f172a; }
+  .cost-table .user { color: #e2e8f0; font-weight: 600; }
+  .cost-table .cost { font-family: 'SF Mono', monospace; font-size: 11px; }
+  .cost-table .cost-high { color: #fca5a5; }
+  .cost-table .cost-mid { color: #fbbf24; }
+  .cost-table .cost-low { color: #86efac; }
+  .cost-table .tokens { color: #94a3b8; font-family: 'SF Mono', monospace; font-size: 11px; }
+
+  /* Progress bars for limits */
+  .limit-bar-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .limit-bar {
+    flex: 1;
+    height: 6px;
+    background: #1e293b;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .limit-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.3s;
+  }
+  .fill-green { background: linear-gradient(90deg, #22c55e, #4ade80); }
+  .fill-yellow { background: linear-gradient(90deg, #eab308, #fbbf24); }
+  .fill-red { background: linear-gradient(90deg, #ef4444, #f87171); }
+  .limit-text { font-size: 10px; color: #64748b; white-space: nowrap; width: 80px; text-align: right; }
+
+  /* ── Limits & Tiers ── */
+  .tiers-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+  }
+  .tier-card {
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    position: relative;
+  }
+  .tier-card.recommended {
+    border-color: #6366f1;
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.1);
+  }
+  .tier-card.recommended::after {
+    content: 'DEFAULT';
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 2px 10px;
+    background: #6366f1;
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+  }
+  .tier-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin-bottom: 4px;
+  }
+  .tier-price {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .tp-free { color: #22c55e; }
+  .tp-basic { color: #60a5fa; }
+  .tp-pro { color: #a78bfa; }
+  .tp-dev { color: #fbbf24; }
+  .tp-admin { color: #f472b6; }
+  .tier-features {
+    list-style: none;
+    padding: 0;
+    text-align: left;
+  }
+  .tier-features li {
+    padding: 4px 0;
+    font-size: 11px;
+    color: #94a3b8;
+    border-bottom: 1px solid #1e293b;
+    display: flex;
+    justify-content: space-between;
+  }
+  .tier-features li:last-child { border-bottom: none; }
+  .tf-value { color: #e2e8f0; font-weight: 600; }
+
+  /* ── Enforcement Phases ── */
+  .phases-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .phase-card {
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .phase-card h3 {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .phase-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: white;
+  }
+  .pn-1 { background: #6366f1; }
+  .pn-2 { background: #f59e0b; }
+  .pn-3 { background: #22c55e; }
+  .phase-card p {
+    font-size: 11px;
+    color: #94a3b8;
+    line-height: 1.5;
+  }
+  .phase-card ul {
+    list-style: none;
+    padding: 0;
+    margin-top: 8px;
+  }
+  .phase-card li {
+    font-size: 11px;
+    color: #94a3b8;
+    padding: 3px 0;
+    padding-left: 12px;
+    position: relative;
+  }
+  .phase-card li::before {
+    content: '>';
+    position: absolute;
+    left: 0;
+    color: #475569;
+    font-family: monospace;
+  }
+
+  /* ── Token Efficiency ── */
+  .efficiency-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .eff-card {
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 18px;
+    text-align: center;
+  }
+  .eff-metric {
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .eff-label {
+    font-size: 11px;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .eff-detail {
+    font-size: 10px;
+    color: #475569;
+    margin-top: 4px;
+  }
+  .eff-green { color: #4ade80; }
+  .eff-yellow { color: #fbbf24; }
+  .eff-blue { color: #60a5fa; }
+
+  .footer {
+    text-align: center;
+    margin-top: 36px;
+    padding: 16px;
+    color: #2d3748;
+    font-size: 11px;
+    border-top: 1px solid #1e293b;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Token Usage & Cost Tracking</h1>
+  <p>Comprehensive per-user tracking across all metered services: LLM, TTS, Suno, Vision</p>
+  <span class="badge">Dashboard Feature Plan</span>
+</div>
+
+<!-- ── Services Overview ── -->
+<div class="section">
+  <div class="section-title"><span class="icon">&#x2699;</span> Metered Services</div>
+  <div class="service-grid">
+
+    <div class="service-card sc-llm">
+      <div class="sc-header">
+        <div>
+          <div class="sc-name">LLM Inference</div>
+          <div class="sc-provider">Z.AI / GLM-4.7</div>
+        </div>
+        <span class="sc-cost-badge cost-paid">PAID</span>
+      </div>
+      <div class="sc-details">
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Input tokens</span>
+          <span class="sc-detail-value">~0.6&cent;/1K</span>
+        </div>
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Output tokens</span>
+          <span class="sc-detail-value">~2.2&cent;/1K</span>
+        </div>
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Cache read</span>
+          <span class="sc-detail-value">~0.11&cent;/1K (11x cheaper)</span>
+        </div>
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Data granularity</span>
+          <span class="sc-detail-value">Per LLM call (exact USD)</span>
+        </div>
+      </div>
+      <div class="sc-source">
+        Source of truth:
+        <code>/mnt/clients/*/openclaw/.../sessions/*.jsonl &rarr; usage.cost</code>
+      </div>
+    </div>
+
+    <div class="service-card sc-tts">
+      <div class="sc-header">
+        <div>
+          <div class="sc-name">TTS &mdash; Groq Orpheus</div>
+          <div class="sc-provider">canopylabs/orpheus-v1</div>
+        </div>
+        <span class="sc-cost-badge cost-paid">PAID</span>
+      </div>
+      <div class="sc-details">
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Rate</span>
+          <span class="sc-detail-value">$0.05/min audio</span>
+        </div>
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Per character</span>
+          <span class="sc-detail-value">~$0.00005/char</span>
+        </div>
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Data available</span>
+          <span class="sc-detail-value">tts_text_len + duration_ms</span>
+        </div>
+      </div>
+      <div class="sc-source">
+        Source:
+        <code>conversation_metrics.tts_text_len + tts_provider</code>
+      </div>
+    </div>
+
+    <div class="service-card sc-suno">
+      <div class="sc-header">
+        <div>
+          <div class="sc-name">Music Generation</div>
+          <div class="sc-provider">Suno API</div>
+        </div>
+        <span class="sc-cost-badge cost-paid">PAID</span>
+      </div>
+      <div class="sc-details">
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Cost per song</span>
+          <span class="sc-detail-value">~12 credits</span>
+        </div>
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Credit check</span>
+          <span class="sc-detail-value">GET /api/suno?action=credits</span>
+        </div>
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Data available</span>
+          <span class="sc-detail-value">Job count + metadata</span>
+        </div>
+      </div>
+      <div class="sc-source">
+        Source:
+        <code>generated_music/generated_metadata.json</code>
+      </div>
+    </div>
+
+    <div class="service-card sc-vision">
+      <div class="sc-header">
+        <div>
+          <div class="sc-name">Vision Analysis</div>
+          <div class="sc-provider">Z.AI / GLM-4.6V</div>
+        </div>
+        <span class="sc-cost-badge cost-paid">PAID</span>
+      </div>
+      <div class="sc-details">
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Pricing</span>
+          <span class="sc-detail-value">Same as LLM tokens</span>
+        </div>
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Context</span>
+          <span class="sc-detail-value">128K tokens</span>
+        </div>
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Tracking</span>
+          <span class="sc-detail-value">In OpenClaw session JSONL</span>
+        </div>
+      </div>
+      <div class="sc-source">
+        Source:
+        <code>Same as LLM &mdash; tool calls in session JSONL</code>
+      </div>
+    </div>
+
+    <div class="service-card sc-free">
+      <div class="sc-header">
+        <div>
+          <div class="sc-name">TTS &mdash; Supertonic</div>
+          <div class="sc-provider">Local ONNX Model</div>
+        </div>
+        <span class="sc-cost-badge cost-free">FREE</span>
+      </div>
+      <div class="sc-details">
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Cost</span>
+          <span class="sc-detail-value">$0.00 (on-device)</span>
+        </div>
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Role</span>
+          <span class="sc-detail-value">Fallback TTS provider</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="service-card sc-free">
+      <div class="sc-header">
+        <div>
+          <div class="sc-name">STT &amp; Face Recognition</div>
+          <div class="sc-provider">Whisper + DeepFace (Local)</div>
+        </div>
+        <span class="sc-cost-badge cost-free">FREE</span>
+      </div>
+      <div class="sc-details">
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">Cost</span>
+          <span class="sc-detail-value">$0.00 (on-device CPU)</span>
+        </div>
+        <div class="sc-detail-row">
+          <span class="sc-detail-label">No API calls</span>
+          <span class="sc-detail-value">Completely offline</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Cost Dashboard Mockup ── -->
+<div class="cost-dashboard">
+  <h2>Monthly Cost Overview &mdash; March 2026</h2>
+
+  <div class="cost-summary-row">
+    <div class="cost-stat">
+      <div class="amount amt-total">$4.72</div>
+      <div class="label">Total Spend</div>
+      <div class="sub">All services combined</div>
+    </div>
+    <div class="cost-stat">
+      <div class="amount amt-llm">$3.89</div>
+      <div class="label">LLM Tokens</div>
+      <div class="sub">1.76M tokens &middot; 312 calls</div>
+    </div>
+    <div class="cost-stat">
+      <div class="amount amt-tts">$0.58</div>
+      <div class="label">TTS (Groq)</div>
+      <div class="sub">11.6K chars &middot; ~12 min audio</div>
+    </div>
+    <div class="cost-stat">
+      <div class="amount amt-suno">$0.25</div>
+      <div class="label">Suno Music</div>
+      <div class="sub">6 songs &middot; 72 credits</div>
+    </div>
+  </div>
+
+  <!-- Per-User Breakdown -->
+  <table class="cost-table">
+    <thead>
+      <tr>
+        <th>User</th>
+        <th>LLM Cost</th>
+        <th>TTS Cost</th>
+        <th>Suno</th>
+        <th>Total</th>
+        <th>Tokens</th>
+        <th>Cache Hit</th>
+        <th>Limit Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="user">test-dev</td>
+        <td class="cost cost-high">$2.81</td>
+        <td class="cost cost-mid">$0.42</td>
+        <td class="cost cost-low">$0.18</td>
+        <td class="cost cost-high">$3.41</td>
+        <td class="tokens">1.2M</td>
+        <td class="tokens" style="color: #4ade80;">87%</td>
+        <td>
+          <div class="limit-bar-container">
+            <div class="limit-bar"><div class="limit-fill fill-yellow" style="width: 68%;"></div></div>
+            <span class="limit-text">$3.41 / $5</span>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="user">brad</td>
+        <td class="cost cost-mid">$0.92</td>
+        <td class="cost cost-low">$0.14</td>
+        <td class="cost cost-low">$0.06</td>
+        <td class="cost cost-mid">$1.12</td>
+        <td class="tokens">380K</td>
+        <td class="tokens" style="color: #4ade80;">82%</td>
+        <td>
+          <div class="limit-bar-container">
+            <div class="limit-bar"><div class="limit-fill fill-green" style="width: 22%;"></div></div>
+            <span class="limit-text">unlimited</span>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="user">nick</td>
+        <td class="cost cost-low">$0.16</td>
+        <td class="cost cost-low">$0.02</td>
+        <td class="cost cost-low">$0.01</td>
+        <td class="cost cost-low">$0.19</td>
+        <td class="tokens">95K</td>
+        <td class="tokens" style="color: #fbbf24;">54%</td>
+        <td>
+          <div class="limit-bar-container">
+            <div class="limit-bar"><div class="limit-fill fill-green" style="width: 4%;"></div></div>
+            <span class="limit-text">$0.19 / $5</span>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ── Token Efficiency ── -->
+<div class="section">
+  <div class="section-title"><span class="icon">&#x26A1;</span> Token Efficiency Metrics</div>
+  <div class="efficiency-grid">
+    <div class="eff-card">
+      <div class="eff-metric eff-green">87%</div>
+      <div class="eff-label">Cache Hit Rate</div>
+      <div class="eff-detail">Prompt cache warm &rarr; 11x cheaper tokens</div>
+    </div>
+    <div class="eff-card">
+      <div class="eff-metric eff-yellow">$0.015</div>
+      <div class="eff-label">Avg Cost / Conversation</div>
+      <div class="eff-detail">$4.72 total / 312 conversations</div>
+    </div>
+    <div class="eff-card">
+      <div class="eff-metric eff-blue">5,641</div>
+      <div class="eff-label">Avg Tokens / Call</div>
+      <div class="eff-detail">1.76M tokens / 312 calls</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Limit Tiers ── -->
+<div class="section">
+  <div class="section-title"><span class="icon">&#x1F6E1;</span> Usage Limit Tiers</div>
+  <div class="tiers-grid">
+    <div class="tier-card">
+      <div class="tier-name">Free</div>
+      <div class="tier-price tp-free">$5/mo</div>
+      <ul class="tier-features">
+        <li>Messages <span class="tf-value">100/mo</span></li>
+        <li>Suno songs <span class="tf-value">3/mo</span></li>
+        <li>Daily cap <span class="tf-value">$1.00</span></li>
+        <li>TTS <span class="tf-value">Supertonic only</span></li>
+        <li>Model <span class="tf-value">GLM-4.7</span></li>
+      </ul>
+    </div>
+    <div class="tier-card recommended">
+      <div class="tier-name">Basic</div>
+      <div class="tier-price tp-basic">$15/mo</div>
+      <ul class="tier-features">
+        <li>Messages <span class="tf-value">500/mo</span></li>
+        <li>Suno songs <span class="tf-value">10/mo</span></li>
+        <li>Daily cap <span class="tf-value">$2.00</span></li>
+        <li>TTS <span class="tf-value">Groq + Supertonic</span></li>
+        <li>Model <span class="tf-value">GLM-4.7</span></li>
+      </ul>
+    </div>
+    <div class="tier-card">
+      <div class="tier-name">Pro</div>
+      <div class="tier-price tp-pro">$50/mo</div>
+      <ul class="tier-features">
+        <li>Messages <span class="tf-value">Unlimited</span></li>
+        <li>Suno songs <span class="tf-value">30/mo</span></li>
+        <li>Daily cap <span class="tf-value">$5.00</span></li>
+        <li>TTS <span class="tf-value">All providers</span></li>
+        <li>Model <span class="tf-value">GLM-4.7 + GLM-5</span></li>
+      </ul>
+    </div>
+    <div class="tier-card">
+      <div class="tier-name">Developer</div>
+      <div class="tier-price tp-dev">Unlimited</div>
+      <ul class="tier-features">
+        <li>Messages <span class="tf-value">Unlimited</span></li>
+        <li>Suno songs <span class="tf-value">Unlimited</span></li>
+        <li>Daily cap <span class="tf-value">None</span></li>
+        <li>TTS <span class="tf-value">All providers</span></li>
+        <li>Model <span class="tf-value">All models</span></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ── Enforcement Phases ── -->
+<div class="section">
+  <div class="section-title"><span class="icon">&#x1F512;</span> Enforcement Rollout</div>
+  <div class="phases-row">
+    <div class="phase-card">
+      <h3><span class="phase-num pn-1">1</span> Monitor Only</h3>
+      <p>Dashboard tracks all costs. Alerts fire when limits are approached. Mike reviews and decides.</p>
+      <ul>
+        <li>Track all usage in dashboard.db</li>
+        <li>Show progress bars: usage vs limits</li>
+        <li>Alert at 80% (warning) and 100% (critical)</li>
+        <li>No automatic enforcement</li>
+      </ul>
+    </div>
+    <div class="phase-card">
+      <h3><span class="phase-num pn-2">2</span> API Enforcement</h3>
+      <p>Dashboard exposes a limits API. OpenVoiceUI checks before each call.</p>
+      <ul>
+        <li>GET /api/limits/&lt;user&gt;/check</li>
+        <li>Returns allowed + remaining budget</li>
+        <li>Agent says "limit reached" if over</li>
+        <li>Suno skill checks before generating</li>
+      </ul>
+    </div>
+    <div class="phase-card">
+      <h3><span class="phase-num pn-3">3</span> Self-Service</h3>
+      <p>Clients see their own usage. Optional upgrade path.</p>
+      <ul>
+        <li>Usage page at user.jam-bot.com/usage</li>
+        <li>Shows own consumption only</li>
+        <li>Tier upgrade button (optional)</li>
+        <li>Usage history and trends</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  Token Usage & Cost Tracking &mdash; Dashboard Feature Plan<br>
+  All data sources already exist. ETL collector parses OpenClaw JSONL + transcript JSON + Suno metadata.
+</div>
+
+</body>
+</html>

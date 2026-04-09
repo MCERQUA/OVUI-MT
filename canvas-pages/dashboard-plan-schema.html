@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Plan — Database Schema Diagram</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    background: #0a0e17;
+    color: #c8d6e5;
+    min-height: 100vh;
+    padding: 32px 20px;
+    overflow-x: auto;
+  }
+
+  .container { max-width: 1400px; margin: 0 auto; }
+
+  h1 {
+    font-size: 22px; color: #fff; text-align: center;
+    margin-bottom: 6px; font-weight: 600;
+  }
+  .subtitle {
+    text-align: center; font-size: 12px; color: #556;
+    margin-bottom: 32px;
+  }
+
+  /* Schema Groups */
+  .schema-section {
+    margin-bottom: 32px;
+  }
+  .section-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 16px; padding-bottom: 8px;
+    border-bottom: 1px solid #1a2236;
+  }
+  .section-dot {
+    width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0;
+  }
+  .section-title {
+    font-size: 14px; color: #fff; font-weight: 600;
+  }
+  .section-desc {
+    font-size: 11px; color: #556; margin-left: auto;
+  }
+
+  /* Table Cards */
+  .table-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 14px;
+  }
+  .table-card {
+    background: #111827;
+    border: 1px solid #1a2236;
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .table-card:hover { border-color: #2a3a56; }
+
+  .table-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid #1a2236;
+  }
+  .table-name {
+    font-size: 13px; color: #fff; font-weight: 600;
+  }
+  .table-badge {
+    font-size: 9px; padding: 2px 8px; border-radius: 8px;
+    text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;
+  }
+
+  .column-list { padding: 6px 0; }
+  .column-row {
+    display: grid;
+    grid-template-columns: 20px 1fr 1fr auto;
+    gap: 6px;
+    padding: 4px 14px;
+    font-size: 11px;
+    align-items: center;
+  }
+  .column-row:hover { background: #0d1220; }
+
+  .col-key {
+    font-size: 9px; font-weight: 700; text-align: center;
+  }
+  .col-key.pk { color: #f0c040; }
+  .col-key.fk { color: #4ca8ff; }
+  .col-key.uk { color: #a855f7; }
+
+  .col-name { color: #c8d6e5; font-weight: 500; }
+  .col-type { color: #556; }
+  .col-note { color: #445; font-size: 10px; font-style: italic; }
+
+  .table-footer {
+    padding: 6px 14px;
+    border-top: 1px solid #0d1220;
+    font-size: 10px;
+    color: #445;
+  }
+
+  /* Category Colors */
+  .cat-core .table-header { background: #0d1a2e; }
+  .cat-core .table-badge { background: #0d2818; color: #00d4aa; }
+  .cat-core .section-dot { background: #00d4aa; }
+
+  .cat-cost .table-header { background: #1a1a0d; }
+  .cat-cost .table-badge { background: #2d2d1a; color: #f0c040; }
+  .cat-cost .section-dot { background: #f0c040; }
+
+  .cat-limits .table-header { background: #1a0d0d; }
+  .cat-limits .table-badge { background: #2d1a1a; color: #f07070; }
+  .cat-limits .section-dot { background: #f07070; }
+
+  .cat-system .table-header { background: #0d1220; }
+  .cat-system .table-badge { background: #1a0a2e; color: #a855f7; }
+  .cat-system .section-dot { background: #a855f7; }
+
+  .cat-rollup .table-header { background: #1a2d2d; }
+  .cat-rollup .table-badge { background: #0d2d2d; color: #70f0f0; }
+  .cat-rollup .section-dot { background: #70f0f0; }
+
+  /* Relationship Diagram */
+  .relationship-panel {
+    background: #111827;
+    border: 1px solid #1a2236;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 32px;
+  }
+  .rel-title {
+    font-size: 13px; color: #fff; font-weight: 600; margin-bottom: 16px;
+  }
+  .rel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 8px;
+  }
+  .rel-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; background: #0d1220; border-radius: 6px;
+    font-size: 11px;
+  }
+  .rel-from { color: #4ca8ff; font-weight: 600; }
+  .rel-arrow { color: #334; }
+  .rel-to { color: #00d4aa; font-weight: 600; }
+  .rel-via { color: #667; }
+  .rel-type { color: #445; font-style: italic; margin-left: auto; font-size: 10px; }
+
+  /* Stats */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 12px; margin-bottom: 32px;
+  }
+  .stat {
+    background: #111827; border: 1px solid #1a2236; border-radius: 8px;
+    padding: 14px; text-align: center;
+  }
+  .stat-val { font-size: 24px; font-weight: 700; color: #fff; }
+  .stat-lbl { font-size: 10px; color: #556; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .mockup-badge {
+    position: fixed; bottom: 16px; right: 16px;
+    background: rgba(0,212,170,0.15); border: 1px solid rgba(0,212,170,0.3);
+    color: #00d4aa; padding: 6px 14px; border-radius: 20px;
+    font-size: 10px; letter-spacing: 1px; text-transform: uppercase; z-index: 100;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <h1>Dashboard Database Schema</h1>
+  <div class="subtitle">dashboard.db — SQLite + FTS5 | All tables for ETL collector, cost tracking, limits, and analytics</div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat"><div class="stat-val">15</div><div class="stat-lbl">Tables</div></div>
+    <div class="stat"><div class="stat-val">5</div><div class="stat-lbl">Categories</div></div>
+    <div class="stat"><div class="stat-val">3</div><div class="stat-lbl">FTS5 Indexes</div></div>
+    <div class="stat"><div class="stat-val">12</div><div class="stat-lbl">Relationships</div></div>
+    <div class="stat"><div class="stat-val">~1MB</div><div class="stat-lbl">Daily Growth</div></div>
+  </div>
+
+  <!-- Relationships -->
+  <div class="relationship-panel">
+    <div class="rel-title">Key Relationships</div>
+    <div class="rel-grid">
+      <div class="rel-item">
+        <span class="rel-from">conversations</span>
+        <span class="rel-arrow">→</span>
+        <span class="rel-to">sessions</span>
+        <span class="rel-via">via session_id</span>
+        <span class="rel-type">many:1</span>
+      </div>
+      <div class="rel-item">
+        <span class="rel-from">conversations</span>
+        <span class="rel-arrow">→</span>
+        <span class="rel-to">conversations_fts</span>
+        <span class="rel-via">FTS5 shadow</span>
+        <span class="rel-type">1:1</span>
+      </div>
+      <div class="rel-item">
+        <span class="rel-from">usage_costs</span>
+        <span class="rel-arrow">→</span>
+        <span class="rel-to">daily_costs</span>
+        <span class="rel-via">rolled up</span>
+        <span class="rel-type">many:1</span>
+      </div>
+      <div class="rel-item">
+        <span class="rel-from">daily_costs</span>
+        <span class="rel-arrow">→</span>
+        <span class="rel-to">monthly_costs</span>
+        <span class="rel-via">rolled up</span>
+        <span class="rel-type">many:1</span>
+      </div>
+      <div class="rel-item">
+        <span class="rel-from">user_limits</span>
+        <span class="rel-arrow">→</span>
+        <span class="rel-to">tiers</span>
+        <span class="rel-via">via tier</span>
+        <span class="rel-type">many:1</span>
+      </div>
+      <div class="rel-item">
+        <span class="rel-from">monthly_usage</span>
+        <span class="rel-arrow">→</span>
+        <span class="rel-to">user_limits</span>
+        <span class="rel-via">via username</span>
+        <span class="rel-type">many:1</span>
+      </div>
+      <div class="rel-item">
+        <span class="rel-from">limit_changes</span>
+        <span class="rel-arrow">→</span>
+        <span class="rel-to">user_limits</span>
+        <span class="rel-via">audit log</span>
+        <span class="rel-type">many:1</span>
+      </div>
+      <div class="rel-item">
+        <span class="rel-from">tool_usage</span>
+        <span class="rel-arrow">→</span>
+        <span class="rel-to">conversations</span>
+        <span class="rel-via">via session_id</span>
+        <span class="rel-type">many:1</span>
+      </div>
+      <div class="rel-item">
+        <span class="rel-from">daily_stats</span>
+        <span class="rel-arrow">→</span>
+        <span class="rel-to">conversations</span>
+        <span class="rel-via">aggregated</span>
+        <span class="rel-type">rollup</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Core Data Tables -->
+  <div class="schema-section cat-core">
+    <div class="section-header">
+      <div class="section-dot"></div>
+      <span class="section-title">Core Data Tables</span>
+      <span class="section-desc">Parsed from transcript JSON, session JSONL, canvas manifests, music metadata</span>
+    </div>
+    <div class="table-grid">
+
+      <div class="table-card cat-core">
+        <div class="table-header">
+          <span class="table-name">conversations</span>
+          <span class="table-badge">Core</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">id</span><span class="col-type">INTEGER</span><span class="col-note">auto</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">username</span><span class="col-type">TEXT</span><span class="col-note">not null</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">session_id</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">session_key</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">timestamp</span><span class="col-type">TEXT</span><span class="col-note">ISO 8601</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">date</span><span class="col-type">TEXT</span><span class="col-note">YYYY-MM-DD</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">tts_provider</span><span class="col-type">TEXT</span><span class="col-note">groq/supertonic</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">voice</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">duration_ms</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">user_message</span><span class="col-type">TEXT</span><span class="col-note">user speech</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">assistant_message</span><span class="col-type">TEXT</span><span class="col-note">AI response</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">tools_json</span><span class="col-type">TEXT</span><span class="col-note">JSON array</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">user_word_count</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">assistant_word_count</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key uk">UQ</span><span class="col-name">source_file</span><span class="col-type">TEXT</span><span class="col-note">dedup key</span></div>
+        </div>
+        <div class="table-footer">Source: /mnt/clients/&lt;user&gt;/openvoiceui/transcripts/YYYY-MM-DD/*.json</div>
+      </div>
+
+      <div class="table-card cat-core">
+        <div class="table-header">
+          <span class="table-name">sessions</span>
+          <span class="table-badge">Core</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">id</span><span class="col-type">INTEGER</span><span class="col-note">auto</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">username</span><span class="col-type">TEXT</span><span class="col-note">not null</span></div>
+          <div class="column-row"><span class="col-key uk">UQ</span><span class="col-name">session_uuid</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">started_at</span><span class="col-type">TEXT</span><span class="col-note">ISO 8601</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">last_activity</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">message_count</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">total_input_tokens</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">total_output_tokens</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">total_cache_read_tokens</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">total_cost</span><span class="col-type">REAL</span><span class="col-note">USD</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">compaction_count</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">model</span><span class="col-type">TEXT</span><span class="col-note">glm-4.7</span></div>
+          <div class="column-row"><span class="col-key uk">UQ</span><span class="col-name">source_file</span><span class="col-type">TEXT</span><span class="col-note">dedup key</span></div>
+        </div>
+        <div class="table-footer">Source: /mnt/clients/&lt;user&gt;/openclaw/agents/openvoiceui/sessions/*.jsonl</div>
+      </div>
+
+      <div class="table-card cat-core">
+        <div class="table-header">
+          <span class="table-name">canvas_pages</span>
+          <span class="table-badge">Core</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">id</span><span class="col-type">INTEGER</span><span class="col-note">auto</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">username</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">page_id</span><span class="col-type">TEXT</span><span class="col-note">slug</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">filename</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">display_name</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">category</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">last_modified</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">size_bytes</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">version_count</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+        </div>
+        <div class="table-footer">Source: canvas-manifest.json + filesystem scan</div>
+      </div>
+
+      <div class="table-card cat-core">
+        <div class="table-header">
+          <span class="table-name">music_tracks</span>
+          <span class="table-badge">Core</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">id</span><span class="col-type">INTEGER</span><span class="col-note">auto</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">username</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">filename</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">title</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">artist</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">genre</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">energy</span><span class="col-type">TEXT</span><span class="col-note">low/med/high</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">duration_seconds</span><span class="col-type">REAL</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">suno_id</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">created_date</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">file_size_bytes</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+        </div>
+        <div class="table-footer">Source: generated_metadata.json</div>
+      </div>
+
+      <div class="table-card cat-core">
+        <div class="table-header">
+          <span class="table-name">tool_usage</span>
+          <span class="table-badge">Core</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">id</span><span class="col-type">INTEGER</span><span class="col-note">auto</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">username</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">timestamp</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">session_id</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">tool_name</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">summary</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+        </div>
+        <div class="table-footer">Source: transcript tools[] arrays</div>
+      </div>
+
+      <div class="table-card cat-core">
+        <div class="table-header">
+          <span class="table-name">conversations_fts</span>
+          <span class="table-badge" style="background:#1a2236;color:#f0c040">FTS5</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key"></span><span class="col-name">username</span><span class="col-type">TEXT</span><span class="col-note">searchable</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">user_message</span><span class="col-type">TEXT</span><span class="col-note">searchable</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">assistant_message</span><span class="col-type">TEXT</span><span class="col-note">searchable</span></div>
+        </div>
+        <div class="table-footer">Virtual table — full-text search across all conversations</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Cost Tracking Tables -->
+  <div class="schema-section cat-cost">
+    <div class="section-header">
+      <div class="section-dot"></div>
+      <span class="section-title">Cost Tracking Tables</span>
+      <span class="section-desc">Per-message costs, daily rollups, monthly aggregates</span>
+    </div>
+    <div class="table-grid">
+
+      <div class="table-card cat-cost">
+        <div class="table-header">
+          <span class="table-name">usage_costs</span>
+          <span class="table-badge">Cost</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">id</span><span class="col-type">INTEGER</span><span class="col-note">auto</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">username</span><span class="col-type">TEXT</span><span class="col-note">not null</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">timestamp</span><span class="col-type">TEXT</span><span class="col-note">not null</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">session_id</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">service</span><span class="col-type">TEXT</span><span class="col-note">llm/tts/suno/vision</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">provider</span><span class="col-type">TEXT</span><span class="col-note">zai/groq/supertonic</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">model</span><span class="col-type">TEXT</span><span class="col-note">glm-4.7 etc</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">input_tokens</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">output_tokens</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">cache_read_tokens</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">cache_write_tokens</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">tts_chars</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">cost_usd</span><span class="col-type">REAL</span><span class="col-note">not null</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">source_file</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+        </div>
+        <div class="table-footer">Granular: one row per LLM call, TTS call, or Suno generation</div>
+      </div>
+
+      <div class="table-card cat-cost">
+        <div class="table-header">
+          <span class="table-name">daily_costs</span>
+          <span class="table-badge">Cost</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">id</span><span class="col-type">INTEGER</span><span class="col-note">auto</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">username</span><span class="col-type">TEXT</span><span class="col-note">not null</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">date</span><span class="col-type">TEXT</span><span class="col-note">YYYY-MM-DD</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">service</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">total_calls</span><span class="col-type">INTEGER</span><span class="col-note">default 0</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">total_input_tokens</span><span class="col-type">INTEGER</span><span class="col-note">default 0</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">total_output_tokens</span><span class="col-type">INTEGER</span><span class="col-note">default 0</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">total_cost_usd</span><span class="col-type">REAL</span><span class="col-note">default 0.0</span></div>
+          <div class="column-row"><span class="col-key uk">UQ</span><span class="col-name" style="color:#a855f7">username+date+service</span><span class="col-type"></span><span class="col-note">unique</span></div>
+        </div>
+        <div class="table-footer">Rolled up from usage_costs — one row per user per day per service</div>
+      </div>
+
+      <div class="table-card cat-cost">
+        <div class="table-header">
+          <span class="table-name">monthly_costs</span>
+          <span class="table-badge">Cost</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">id</span><span class="col-type">INTEGER</span><span class="col-note">auto</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">username</span><span class="col-type">TEXT</span><span class="col-note">not null</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">month</span><span class="col-type">TEXT</span><span class="col-note">2026-03</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">llm_cost_usd</span><span class="col-type">REAL</span><span class="col-note">default 0.0</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">tts_cost_usd</span><span class="col-type">REAL</span><span class="col-note">default 0.0</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">suno_cost_usd</span><span class="col-type">REAL</span><span class="col-note">default 0.0</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">total_cost_usd</span><span class="col-type">REAL</span><span class="col-note">default 0.0</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">total_tokens</span><span class="col-type">INTEGER</span><span class="col-note">default 0</span></div>
+          <div class="column-row"><span class="col-key uk">UQ</span><span class="col-name" style="color:#a855f7">username+month</span><span class="col-type"></span><span class="col-note">unique</span></div>
+        </div>
+        <div class="table-footer">Monthly billing summary — one row per user per month</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Limits & Quotas Tables -->
+  <div class="schema-section cat-limits">
+    <div class="section-header">
+      <div class="section-dot"></div>
+      <span class="section-title">Limits & Quotas Tables</span>
+      <span class="section-desc">Per-user configuration, usage counters, tier definitions, audit trail</span>
+    </div>
+    <div class="table-grid">
+
+      <div class="table-card cat-limits">
+        <div class="table-header">
+          <span class="table-name">user_limits</span>
+          <span class="table-badge">Limits</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">username</span><span class="col-type">TEXT</span><span class="col-note">primary key</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">tier</span><span class="col-type">TEXT</span><span class="col-note">default 'starter'</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">monthly_convo_limit</span><span class="col-type">INTEGER</span><span class="col-note">NULL=unlimited</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">monthly_suno_limit</span><span class="col-type">INTEGER</span><span class="col-note">NULL=unlimited</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">daily_cost_limit_usd</span><span class="col-type">REAL</span><span class="col-note">NULL=unlimited</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">monthly_cost_limit_usd</span><span class="col-type">REAL</span><span class="col-note">NULL=unlimited</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">is_unlimited</span><span class="col-type">INTEGER</span><span class="col-note">0/1 flag</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">is_paused</span><span class="col-type">INTEGER</span><span class="col-note">0/1 flag</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">updated_at</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">updated_by</span><span class="col-type">TEXT</span><span class="col-note">who changed</span></div>
+        </div>
+        <div class="table-footer">Per-user limit configuration — overrides tier defaults</div>
+      </div>
+
+      <div class="table-card cat-limits">
+        <div class="table-header">
+          <span class="table-name">tiers</span>
+          <span class="table-badge">Limits</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">name</span><span class="col-type">TEXT</span><span class="col-note">primary key</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">monthly_convo_limit</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">monthly_suno_limit</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">daily_cost_limit_usd</span><span class="col-type">REAL</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">monthly_cost_limit_usd</span><span class="col-type">REAL</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">display_name</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">price_usd</span><span class="col-type">REAL</span><span class="col-note"></span></div>
+        </div>
+        <div class="table-footer">5 tiers: free, starter ($19), pro ($49), developer, admin</div>
+      </div>
+
+      <div class="table-card cat-limits">
+        <div class="table-header">
+          <span class="table-name">monthly_usage</span>
+          <span class="table-badge">Limits</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">id</span><span class="col-type">INTEGER</span><span class="col-note">auto</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">username</span><span class="col-type">TEXT</span><span class="col-note">not null</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">month</span><span class="col-type">TEXT</span><span class="col-note">2026-03</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">conversations_used</span><span class="col-type">INTEGER</span><span class="col-note">default 0</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">suno_songs_used</span><span class="col-type">INTEGER</span><span class="col-note">default 0</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">total_cost_usd</span><span class="col-type">REAL</span><span class="col-note">default 0.0</span></div>
+          <div class="column-row"><span class="col-key uk">UQ</span><span class="col-name" style="color:#a855f7">username+month</span><span class="col-type"></span><span class="col-note">unique</span></div>
+        </div>
+        <div class="table-footer">Usage counters checked against user_limits — resets monthly</div>
+      </div>
+
+      <div class="table-card cat-limits">
+        <div class="table-header">
+          <span class="table-name">limit_changes</span>
+          <span class="table-badge">Limits</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">id</span><span class="col-type">INTEGER</span><span class="col-note">auto</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">username</span><span class="col-type">TEXT</span><span class="col-note">not null</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">timestamp</span><span class="col-type">TEXT</span><span class="col-note">not null</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">changed_by</span><span class="col-type">TEXT</span><span class="col-note">mike/system</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">field</span><span class="col-type">TEXT</span><span class="col-note">column changed</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">old_value</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">new_value</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">reason</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+        </div>
+        <div class="table-footer">Audit trail — every limit change recorded for accountability</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- System Tables -->
+  <div class="schema-section cat-system">
+    <div class="section-header">
+      <div class="section-dot"></div>
+      <span class="section-title">System Tables</span>
+      <span class="section-desc">Alerts, ETL state tracking</span>
+    </div>
+    <div class="table-grid">
+
+      <div class="table-card cat-system">
+        <div class="table-header">
+          <span class="table-name">alerts</span>
+          <span class="table-badge">System</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">id</span><span class="col-type">INTEGER</span><span class="col-note">auto</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">timestamp</span><span class="col-type">TEXT</span><span class="col-note">not null</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">severity</span><span class="col-type">TEXT</span><span class="col-note">critical/warn/info</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">username</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">category</span><span class="col-type">TEXT</span><span class="col-note">cost/perf/container</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">message</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">details_json</span><span class="col-type">TEXT</span><span class="col-note">JSON blob</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">acknowledged</span><span class="col-type">INTEGER</span><span class="col-note">0/1</span></div>
+        </div>
+        <div class="table-footer">Generated by alert engine based on configurable rules</div>
+      </div>
+
+      <div class="table-card cat-system">
+        <div class="table-header">
+          <span class="table-name">collector_state</span>
+          <span class="table-badge">System</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">key</span><span class="col-type">TEXT</span><span class="col-note">primary key</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">value</span><span class="col-type">TEXT</span><span class="col-note">JSON-encoded</span></div>
+        </div>
+        <div class="table-footer">ETL bookkeeping — last processed timestamps, file positions</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Rollup Tables -->
+  <div class="schema-section cat-rollup">
+    <div class="section-header">
+      <div class="section-dot"></div>
+      <span class="section-title">Pre-computed Rollup Tables</span>
+      <span class="section-desc">Fast dashboard rendering — avoid re-aggregating on every page load</span>
+    </div>
+    <div class="table-grid">
+
+      <div class="table-card cat-rollup">
+        <div class="table-header">
+          <span class="table-name">daily_stats</span>
+          <span class="table-badge">Rollup</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">id</span><span class="col-type">INTEGER</span><span class="col-note">auto</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">username</span><span class="col-type">TEXT</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">date</span><span class="col-type">TEXT</span><span class="col-note">YYYY-MM-DD</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">conversation_count</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">total_duration_ms</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">avg_duration_ms</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">total_user_words</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">total_assistant_words</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">unique_sessions</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">tool_uses</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">canvas_pages_created</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">music_generated</span><span class="col-type">INTEGER</span><span class="col-note"></span></div>
+        </div>
+        <div class="table-footer">Updated by ETL collector — powers overview page and client metrics</div>
+      </div>
+
+      <div class="table-card cat-rollup">
+        <div class="table-header">
+          <span class="table-name">daily_usage</span>
+          <span class="table-badge">Rollup</span>
+        </div>
+        <div class="column-list">
+          <div class="column-row"><span class="col-key pk">PK</span><span class="col-name">id</span><span class="col-type">INTEGER</span><span class="col-note">auto</span></div>
+          <div class="column-row"><span class="col-key fk">FK</span><span class="col-name">username</span><span class="col-type">TEXT</span><span class="col-note">not null</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">date</span><span class="col-type">TEXT</span><span class="col-note">YYYY-MM-DD</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">conversations</span><span class="col-type">INTEGER</span><span class="col-note">default 0</span></div>
+          <div class="column-row"><span class="col-key"></span><span class="col-name">total_cost_usd</span><span class="col-type">REAL</span><span class="col-note">default 0.0</span></div>
+          <div class="column-row"><span class="col-key uk">UQ</span><span class="col-name" style="color:#a855f7">username+date</span><span class="col-type"></span><span class="col-note">unique</span></div>
+        </div>
+        <div class="table-footer">Used for daily cost cap enforcement — checked against daily_cost_limit_usd</div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<div class="mockup-badge">DATABASE SCHEMA — PLANNING DOCUMENT</div>
+
+</body>
+</html>

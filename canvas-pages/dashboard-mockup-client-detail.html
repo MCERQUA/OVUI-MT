@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Mockup - Client Detail View</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0f1117;
+    color: #c9d1d9;
+    font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+    display: flex;
+    min-height: 100vh;
+  }
+  .sidebar {
+    width: 200px;
+    background: #0d1017;
+    border-right: 1px solid #21262d;
+    padding: 12px 0;
+    flex-shrink: 0;
+  }
+  .sb-brand { padding: 8px 14px 14px; font-size: 14px; font-weight: 700; color: #f0f6fc; border-bottom: 1px solid #21262d; margin-bottom: 6px; }
+  .sb-item { padding: 7px 14px; font-size: 12px; color: #8b949e; cursor: pointer; }
+  .sb-item:hover { background: #161b22; }
+  .sb-item.active { background: #1c2128; color: #f0f6fc; border-left: 2px solid #7c3aed; padding-left: 12px; }
+  .sb-div { height: 1px; background: #21262d; margin: 6px 0; }
+  .sb-client { padding: 5px 14px; font-size: 11px; color: #8b949e; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; }
+  .d-g { background: #3fb950; }
+  .d-r { background: #f85149; }
+
+  .main { flex: 1; padding: 20px; overflow-y: auto; }
+
+  /* Client Header */
+  .client-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+    padding: 20px;
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+  }
+  .ch-left { display: flex; gap: 16px; align-items: center; }
+  .ch-avatar {
+    width: 56px; height: 56px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #6366f1, #818cf8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 700;
+    color: white;
+  }
+  .ch-info h1 { font-size: 20px; font-weight: 700; color: #f0f6fc; }
+  .ch-domain { font-size: 12px; color: #58a6ff; margin-top: 2px; }
+  .ch-badges { display: flex; gap: 6px; margin-top: 6px; }
+  .ch-badge { padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; }
+  .b-dev { background: #1f2d1f; color: #3fb950; }
+  .b-online { background: #1f2d1f; color: #3fb950; }
+  .b-tier { background: #312e81; color: #a78bfa; }
+  .ch-right { text-align: right; }
+  .ch-detail { font-size: 11px; color: #484f58; margin-bottom: 3px; }
+  .ch-detail span { color: #8b949e; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid #21262d;
+    margin-bottom: 20px;
+  }
+  .tab {
+    padding: 10px 16px;
+    font-size: 13px;
+    color: #8b949e;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tab:hover { color: #c9d1d9; }
+  .tab.active { color: #f0f6fc; border-bottom-color: #7c3aed; font-weight: 600; }
+  .tab .count { font-size: 10px; background: #21262d; padding: 1px 6px; border-radius: 10px; margin-left: 4px; }
+
+  /* Stats Row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .stat {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+  }
+  .stat-val { font-size: 22px; font-weight: 700; color: #f0f6fc; }
+  .stat-label { font-size: 10px; color: #484f58; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+  /* Usage Limits Section */
+  .limits-section {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 20px;
+  }
+  .limits-title { font-size: 14px; font-weight: 700; color: #f0f6fc; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .limits-title .tier-badge { padding: 3px 10px; border-radius: 6px; font-size: 10px; font-weight: 700; background: #312e81; color: #a78bfa; }
+  .limit-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .limit-label { width: 140px; font-size: 12px; color: #8b949e; flex-shrink: 0; }
+  .limit-bar { flex: 1; height: 8px; background: #21262d; border-radius: 4px; overflow: hidden; }
+  .limit-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+  .lf-green { background: linear-gradient(90deg, #22c55e, #4ade80); }
+  .lf-yellow { background: linear-gradient(90deg, #eab308, #fbbf24); }
+  .lf-orange { background: linear-gradient(90deg, #f97316, #fb923c); }
+  .lf-red { background: linear-gradient(90deg, #ef4444, #f87171); }
+  .limit-text { width: 120px; font-size: 11px; color: #484f58; text-align: right; flex-shrink: 0; }
+  .limit-text .used { color: #c9d1d9; font-weight: 600; }
+
+  /* Two Column */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+  /* Cost Breakdown */
+  .cost-panel {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .cost-panel h3 { font-size: 14px; font-weight: 700; color: #f0f6fc; margin-bottom: 14px; }
+  .cost-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    font-size: 12px;
+    border-bottom: 1px solid #21262d;
+  }
+  .cost-row:last-child { border-bottom: none; font-weight: 700; padding-top: 10px; border-top: 1px solid #30363d; }
+  .cost-label { color: #8b949e; display: flex; align-items: center; gap: 6px; }
+  .cost-dot { width: 8px; height: 8px; border-radius: 2px; }
+  .cd-llm { background: #818cf8; }
+  .cd-tts { background: #fbbf24; }
+  .cd-suno { background: #f472b6; }
+  .cd-vis { background: #22d3ee; }
+  .cost-val { color: #f0f6fc; font-weight: 600; font-family: 'SF Mono', monospace; font-size: 11px; }
+
+  /* Activity Chart Placeholder */
+  .chart-panel {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .chart-panel h3 { font-size: 14px; font-weight: 700; color: #f0f6fc; margin-bottom: 14px; }
+  .chart-placeholder {
+    height: 140px;
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    padding: 0 8px;
+  }
+  .chart-bar {
+    flex: 1;
+    border-radius: 3px 3px 0 0;
+    min-height: 4px;
+  }
+  .cb-1 { background: #818cf8; }
+  .cb-2 { background: #818cf866; }
+  .chart-x-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    padding: 0 8px;
+    font-size: 9px;
+    color: #484f58;
+  }
+
+  /* Tool Usage */
+  .tools-panel {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .tools-panel h3 { font-size: 14px; font-weight: 700; color: #f0f6fc; margin-bottom: 14px; }
+  .tool-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .tool-name { width: 130px; font-size: 12px; color: #c9d1d9; flex-shrink: 0; }
+  .tool-bar-bg { flex: 1; height: 6px; background: #21262d; border-radius: 3px; overflow: hidden; }
+  .tool-bar-fill { height: 100%; border-radius: 3px; background: #7c3aed; }
+  .tool-count { width: 40px; font-size: 11px; color: #8b949e; text-align: right; }
+
+  /* Recent Conversations */
+  .recent-panel {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .recent-panel h3 { font-size: 14px; font-weight: 700; color: #f0f6fc; margin-bottom: 14px; }
+  .recent-item {
+    padding: 10px 0;
+    border-bottom: 1px solid #21262d;
+  }
+  .recent-item:last-child { border-bottom: none; }
+  .ri-header { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px; }
+  .ri-time { color: #484f58; }
+  .ri-dur { color: #8b949e; }
+  .ri-text { font-size: 12px; color: #c9d1d9; line-height: 1.4; }
+  .ri-text .q { color: #58a6ff; }
+  .ri-tools { display: flex; gap: 4px; margin-top: 4px; }
+  .rt-tag { padding: 1px 6px; border-radius: 3px; font-size: 9px; background: #21262d; color: #8b949e; }
+
+  .mockup-label {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    background: #f59e0b;
+    color: #000;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    z-index: 100;
+  }
+</style>
+</head>
+<body>
+
+<div class="mockup-label">Client Detail View</div>
+
+<div class="sidebar">
+  <div class="sb-brand">JamBot Admin</div>
+  <div class="sb-item">Overview</div>
+  <div class="sb-item active">Clients</div>
+  <div class="sb-item">Conversations</div>
+  <div class="sb-item">Canvas</div>
+  <div class="sb-item">Music</div>
+  <div class="sb-item">Sessions</div>
+  <div class="sb-div"></div>
+  <div class="sb-item">System</div>
+  <div class="sb-item">Alerts</div>
+  <div class="sb-item">Costs</div>
+  <div class="sb-div"></div>
+  <div class="sb-client"><span class="dot d-g"></span> test-dev</div>
+  <div class="sb-client"><span class="dot d-g"></span> brad</div>
+  <div class="sb-client"><span class="dot d-r"></span> nick</div>
+</div>
+
+<div class="main">
+
+  <!-- Client Header -->
+  <div class="client-header">
+    <div class="ch-left">
+      <div class="ch-avatar">B</div>
+      <div class="ch-info">
+        <h1>brad</h1>
+        <div class="ch-domain">brad.jam-bot.com</div>
+        <div class="ch-badges">
+          <span class="ch-badge b-dev">Developer</span>
+          <span class="ch-badge b-online">Online</span>
+          <span class="ch-badge b-tier">Starter Tier</span>
+        </div>
+      </div>
+    </div>
+    <div class="ch-right">
+      <div class="ch-detail">Created: <span>Mar 3, 2026</span></div>
+      <div class="ch-detail">Port: <span>5002</span></div>
+      <div class="ch-detail">Clerk ID: <span>user_3AS1Ho...v0jn</span></div>
+      <div class="ch-detail">GitHub: <span>BRADAGI</span></div>
+      <div class="ch-detail">Containers: <span style="color: #3fb950;">2/2 healthy</span></div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active">Overview</div>
+    <div class="tab">Conversations <span class="count">27</span></div>
+    <div class="tab">Canvas <span class="count">2</span></div>
+    <div class="tab">Music <span class="count">30</span></div>
+    <div class="tab">Sessions <span class="count">4</span></div>
+    <div class="tab">Costs</div>
+    <div class="tab">Limits</div>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="stats-row">
+    <div class="stat">
+      <div class="stat-val">27</div>
+      <div class="stat-label">Conversations</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">2</div>
+      <div class="stat-label">Canvas Pages</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">30</div>
+      <div class="stat-label">Music Tracks</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">3.1s</div>
+      <div class="stat-label">Avg Response</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" style="color: #3fb950;">82%</div>
+      <div class="stat-label">Cache Hit Rate</div>
+    </div>
+  </div>
+
+  <!-- Usage Limits -->
+  <div class="limits-section">
+    <div class="limits-title">
+      Usage Limits (March 2026)
+      <span class="tier-badge">Starter Tier — $19/mo</span>
+    </div>
+    <div class="limit-row">
+      <span class="limit-label">Conversations</span>
+      <div class="limit-bar"><div class="limit-fill lf-green" style="width: 1.35%;"></div></div>
+      <span class="limit-text"><span class="used">27</span> / 2,000</span>
+    </div>
+    <div class="limit-row">
+      <span class="limit-label">Suno Songs</span>
+      <div class="limit-bar"><div class="limit-fill lf-red" style="width: 100%;"></div></div>
+      <span class="limit-text" style="color: #f85149;"><span class="used">30</span> / 15 (!)</span>
+    </div>
+    <div class="limit-row">
+      <span class="limit-label">Daily Cost</span>
+      <div class="limit-bar"><div class="limit-fill lf-green" style="width: 12%;"></div></div>
+      <span class="limit-text"><span class="used">$0.60</span> / $5.00</span>
+    </div>
+    <div class="limit-row">
+      <span class="limit-label">Monthly Cost</span>
+      <div class="limit-bar"><div class="limit-fill lf-green" style="width: 4.5%;"></div></div>
+      <span class="limit-text"><span class="used">$1.12</span> / $25.00</span>
+    </div>
+  </div>
+
+  <!-- Two Column: Cost + Activity -->
+  <div class="two-col">
+
+    <!-- Cost Breakdown -->
+    <div class="cost-panel">
+      <h3>Cost Breakdown (March)</h3>
+      <div class="cost-row">
+        <span class="cost-label"><span class="cost-dot cd-llm"></span> LLM Tokens</span>
+        <span class="cost-val">$0.92</span>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label"><span class="cost-dot cd-tts"></span> TTS (Groq)</span>
+        <span class="cost-val">$0.14</span>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label"><span class="cost-dot cd-suno"></span> Suno Music (30 tracks)</span>
+        <span class="cost-val">$5.40</span>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label"><span class="cost-dot cd-vis"></span> Vision</span>
+        <span class="cost-val">$0.00</span>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label">Total</span>
+        <span class="cost-val" style="color: #fbbf24;">$6.46</span>
+      </div>
+    </div>
+
+    <!-- Activity Chart -->
+    <div class="chart-panel">
+      <h3>Daily Conversations (Last 7 Days)</h3>
+      <div class="chart-placeholder">
+        <div class="chart-bar cb-2" style="height: 0%;"></div>
+        <div class="chart-bar cb-2" style="height: 0%;"></div>
+        <div class="chart-bar cb-2" style="height: 0%;"></div>
+        <div class="chart-bar cb-2" style="height: 0%;"></div>
+        <div class="chart-bar cb-2" style="height: 0%;"></div>
+        <div class="chart-bar cb-1" style="height: 25%;"></div>
+        <div class="chart-bar cb-1" style="height: 75%;"></div>
+      </div>
+      <div class="chart-x-labels">
+        <span>Feb 26</span>
+        <span>Feb 27</span>
+        <span>Feb 28</span>
+        <span>Mar 1</span>
+        <span>Mar 2</span>
+        <span>Mar 3</span>
+        <span>Mar 4</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <!-- Tool Usage -->
+    <div class="tools-panel">
+      <h3>Tool Usage</h3>
+      <div class="tool-row">
+        <span class="tool-name">suno-music</span>
+        <div class="tool-bar-bg"><div class="tool-bar-fill" style="width: 100%;"></div></div>
+        <span class="tool-count">30</span>
+      </div>
+      <div class="tool-row">
+        <span class="tool-name">canvas-page</span>
+        <div class="tool-bar-bg"><div class="tool-bar-fill" style="width: 20%;"></div></div>
+        <span class="tool-count">6</span>
+      </div>
+      <div class="tool-row">
+        <span class="tool-name">web-design</span>
+        <div class="tool-bar-bg"><div class="tool-bar-fill" style="width: 10%;"></div></div>
+        <span class="tool-count">3</span>
+      </div>
+      <div class="tool-row">
+        <span class="tool-name">serper-search</span>
+        <div class="tool-bar-bg"><div class="tool-bar-fill" style="width: 3%;"></div></div>
+        <span class="tool-count">1</span>
+      </div>
+    </div>
+
+    <!-- Recent Conversations -->
+    <div class="recent-panel">
+      <h3>Recent Conversations</h3>
+      <div class="recent-item">
+        <div class="ri-header">
+          <span class="ri-time">Mar 4, 14:22</span>
+          <span class="ri-dur">3.2s</span>
+        </div>
+        <div class="ri-text"><span class="q">"help me build a login form with validation"</span></div>
+        <div class="ri-tools"><span class="rt-tag">canvas-page</span><span class="rt-tag">web-design</span></div>
+      </div>
+      <div class="recent-item">
+        <div class="ri-header">
+          <span class="ri-time">Mar 4, 14:18</span>
+          <span class="ri-dur">2.1s</span>
+        </div>
+        <div class="ri-text"><span class="q">"what can you do?"</span></div>
+      </div>
+      <div class="recent-item">
+        <div class="ri-header">
+          <span class="ri-time">Mar 4, 13:22</span>
+          <span class="ri-dur">12.5s</span>
+        </div>
+        <div class="ri-text"><span class="q">"generate a song called Electric Dreams, synthwave"</span></div>
+        <div class="ri-tools"><span class="rt-tag">suno-music</span></div>
+      </div>
+      <div class="recent-item">
+        <div class="ri-header">
+          <span class="ri-time">Mar 4, 13:15</span>
+          <span class="ri-dur">1.8s</span>
+        </div>
+        <div class="ri-text"><span class="q">"hey"</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

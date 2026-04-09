@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Client Automation Dashboard</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #0a0a0a;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: flex;
+      background: #111827;
+      border-bottom: 1px solid #1f2937;
+      padding: 0 16px;
+      overflow-x: auto;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .tab {
+      padding: 14px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #64748b;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .tab:hover { color: #94a3b8; }
+    .tab.active { color: #3b82f6; border-bottom-color: #3b82f6; }
+    .tab .tab-badge {
+      display: inline-block;
+      background: #1e3a5f;
+      color: #3b82f6;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      margin-left: 6px;
+    }
+
+    .tab-content { display: none; padding: 24px; }
+    .tab-content.active { display: block; }
+
+    /* Header */
+    .page-header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      border: 1px solid #1e3a5f;
+      border-radius: 16px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+    }
+    .page-header h1 {
+      font-size: 24px;
+      font-weight: 800;
+      color: #f1f5f9;
+      margin-bottom: 6px;
+    }
+    .page-header p { color: #94a3b8; font-size: 14px; line-height: 1.5; }
+
+    /* Stats Row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 32px;
+      font-weight: 800;
+      color: #3b82f6;
+      line-height: 1;
+    }
+    .stat-value.green { color: #22c55e; }
+    .stat-value.amber { color: #f59e0b; }
+    .stat-value.red { color: #ef4444; }
+    .stat-label {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Section */
+    .section {
+      margin-bottom: 24px;
+    }
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #f1f5f9;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-title .line {
+      flex: 1;
+      height: 1px;
+      background: #1f2937;
+    }
+
+    /* Cards */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 12px;
+      padding: 20px;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: #3b82f6; }
+    .card h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f1f5f9;
+      margin-bottom: 8px;
+    }
+    .card p {
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    /* Tags */
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-right: 4px;
+      margin-bottom: 4px;
+    }
+    .tag-blue { background: #1e3a5f; color: #3b82f6; }
+    .tag-green { background: #064e3b; color: #34d399; }
+    .tag-amber { background: #451a03; color: #fbbf24; }
+    .tag-red { background: #450a0a; color: #f87171; }
+    .tag-gray { background: #1f2937; color: #94a3b8; }
+
+    /* Status */
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .status-dot.live { background: #22c55e; }
+    .status-dot.planned { background: #f59e0b; }
+    .status-dot.off { background: #ef4444; }
+    .status-dot.idle { background: #64748b; }
+
+    /* Table */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .data-table th {
+      text-align: left;
+      padding: 10px 12px;
+      color: #64748b;
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid #1f2937;
+    }
+    .data-table td {
+      padding: 12px;
+      border-bottom: 1px solid #1f2937;
+      color: #e2e8f0;
+    }
+    .data-table tr:hover td { background: #1a1a2e; }
+
+    /* Pipeline */
+    .pipeline {
+      display: flex;
+      gap: 2px;
+      margin: 16px 0;
+    }
+    .pipeline-step {
+      flex: 1;
+      background: #1f2937;
+      padding: 12px 8px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      position: relative;
+    }
+    .pipeline-step:first-child { border-radius: 8px 0 0 8px; }
+    .pipeline-step:last-child { border-radius: 0 8px 8px 0; }
+    .pipeline-step.active { background: #1e3a5f; color: #3b82f6; }
+    .pipeline-step.done { background: #064e3b; color: #34d399; }
+    .pipeline-step .step-label { display: block; margin-top: 4px; font-weight: 400; font-size: 10px; }
+
+    /* Client Row */
+    .client-row {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 12px;
+    }
+    .client-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .client-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+    .client-domain {
+      font-size: 12px;
+      color: #64748b;
+    }
+    .auto-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .auto-chip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 500;
+    }
+    .auto-chip.on { background: #064e3b; color: #34d399; }
+    .auto-chip.off { background: #1f2937; color: #64748b; }
+    .auto-chip.partial { background: #451a03; color: #fbbf24; }
+
+    /* Utilization bar */
+    .util-bar-wrap {
+      background: #1f2937;
+      border-radius: 4px;
+      height: 6px;
+      width: 100%;
+      margin-top: 8px;
+    }
+    .util-bar {
+      height: 6px;
+      border-radius: 4px;
+      transition: width 0.3s;
+    }
+    .util-bar.low { background: #ef4444; }
+    .util-bar.mid { background: #f59e0b; }
+    .util-bar.high { background: #22c55e; }
+    .util-label {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Lead source cards */
+    .lead-source {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 12px;
+    }
+    .lead-source h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f1f5f9;
+      margin-bottom: 4px;
+    }
+    .lead-source .lead-type {
+      font-size: 12px;
+      color: #3b82f6;
+      margin-bottom: 10px;
+    }
+    .lead-source .details {
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.6;
+    }
+    .lead-source .est {
+      display: flex;
+      gap: 16px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #1f2937;
+    }
+    .lead-source .est-item {
+      text-align: center;
+    }
+    .lead-source .est-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: #3b82f6;
+    }
+    .lead-source .est-label {
+      font-size: 10px;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+
+    .priority-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .priority-badge.high { background: #450a0a; color: #f87171; }
+    .priority-badge.med { background: #451a03; color: #fbbf24; }
+    .priority-badge.low { background: #1f2937; color: #94a3b8; }
+
+    /* Action items */
+    .action-list {
+      list-style: none;
+    }
+    .action-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #1f2937;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+    .action-list li:last-child { border-bottom: none; }
+    .action-num {
+      background: #1e3a5f;
+      color: #3b82f6;
+      font-size: 11px;
+      font-weight: 700;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 640px) {
+      .tab-bar { padding: 0 8px; }
+      .tab { padding: 12px 14px; font-size: 12px; }
+      .tab-content { padding: 16px; }
+      .page-header { padding: 20px; }
+      .page-header h1 { font-size: 20px; }
+      .card-grid { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .pipeline { flex-wrap: wrap; }
+      .pipeline-step { min-width: 80px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="tab-bar">
+  <div class="tab active" onclick="showTab('overview')">Overview</div>
+  <div class="tab" onclick="showTab('src')">SRC Lead Gen <span class="tab-badge">Plan</span></div>
+  <div class="tab" onclick="showTab('josh')">Josh <span class="tab-badge">800+</span></div>
+  <div class="tab" onclick="showTab('clients')">All Clients</div>
+  <div class="tab" onclick="showTab('automations')">Automations <span class="tab-badge">Build</span></div>
+</div>
+
+<!-- ============ OVERVIEW TAB ============ -->
+<div id="tab-overview" class="tab-content active">
+  <div class="page-header">
+    <h1>Automation & Lead Generation</h1>
+    <p>We pay for AI that doesn't get used. Every client should have automations running 24/7 utilizing the infrastructure we've built. This dashboard tracks what's active, what's idle, and what we need to build.</p>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-value">13</div>
+      <div class="stat-label">Total Clients</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value amber">2</div>
+      <div class="stat-label">With Active Automations</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value red">11</div>
+      <div class="stat-label">No Automations Running</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value green">800+</div>
+      <div class="stat-label">Leads Scraped (Josh)</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">What We Pay For vs What We Use <span class="line"></span></div>
+    <div class="card-grid">
+      <div class="card">
+        <h3>Z.AI / MiniMax API</h3>
+        <p>LLM inference for all clients. Subscription-based, unlimited within rate limits. Most clients only use it during live voice sessions — zero autonomous work running.</p>
+        <span class="tag tag-red">Underutilized</span>
+        <span class="tag tag-gray">Could run: blog writing, lead research, email drafts, SEO analysis</span>
+      </div>
+      <div class="card">
+        <h3>Twenty CRM</h3>
+        <p>Multi-workspace CRM deployed for all clients. Currently only Josh has contacts loaded. Every client should have their CRM populated with leads and pipeline tracking.</p>
+        <span class="tag tag-amber">Partially Used</span>
+        <span class="tag tag-gray">1 of 13 clients with data</span>
+      </div>
+      <div class="card">
+        <h3>DataForSEO API</h3>
+        <p>Pay-as-you-go SEO data. SERP tracking, keyword research, backlink analysis, competitor intel. Connected but not automated — requires manual requests.</p>
+        <span class="tag tag-red">Underutilized</span>
+        <span class="tag tag-gray">Could run: weekly rank reports, competitor monitoring, keyword discovery</span>
+      </div>
+      <div class="card">
+        <h3>Social Dashboard API</h3>
+        <p>Blog research pipeline, topical maps, social posting. Built and deployed but no automations scheduling content generation or research.</p>
+        <span class="tag tag-red">Underutilized</span>
+        <span class="tag tag-gray">Could run: weekly blog posts, social content calendar</span>
+      </div>
+      <div class="card">
+        <h3>ByteRover Memory</h3>
+        <p>Long-term memory across sessions. Deployed to all containers. Accumulates knowledge but not actively leveraged for proactive outreach or insights.</p>
+        <span class="tag tag-amber">Passive Only</span>
+        <span class="tag tag-gray">Could power: client-specific insights, trend detection</span>
+      </div>
+      <div class="card">
+        <h3>Web Scraping / Research Tools</h3>
+        <p>z-code CLI, website research tool, DataForSEO, AgentMail. The SPFA scrape proved the pattern — 800 contacts in one shot. Need to replicate for every client.</p>
+        <span class="tag tag-green">Proven (Josh)</span>
+        <span class="tag tag-gray">Replicate for: SRC, Nick, ICA, all clients</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">The Vision: Per-Client Automation Stack <span class="line"></span></div>
+    <div class="pipeline">
+      <div class="pipeline-step done">Scrape<span class="step-label">Find Leads</span></div>
+      <div class="pipeline-step done">CRM<span class="step-label">Load & Track</span></div>
+      <div class="pipeline-step active">Outreach<span class="step-label">Email / Social</span></div>
+      <div class="pipeline-step">Content<span class="step-label">Blog / SEO</span></div>
+      <div class="pipeline-step">Monitor<span class="step-label">Rank / Traffic</span></div>
+      <div class="pipeline-step">Report<span class="step-label">Client Dashboard</span></div>
+    </div>
+    <p style="color: #94a3b8; font-size: 13px; margin-top: 8px;">Each client should have this full pipeline running autonomously. Josh is at step 2. Everyone else is at step 0.</p>
+  </div>
+</div>
+
+<!-- ============ SRC TAB ============ -->
+<div id="tab-src" class="tab-content">
+  <div class="page-header">
+    <h1>Seattle Roofing Co. — Lead Generation Plan</h1>
+    <p>SRC needs leads. Unlike Josh (B2B insurance → contractor directory), SRC is B2C (roofing → homeowners). No single directory exists. Strategy: target referral partners (B2B) + direct homeowner signals (B2C).</p>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Strategy 1: Referral Partners (B2B) <span class="line"></span> <span class="priority-badge high">High Priority</span></div>
+    <p style="color: #94a3b8; font-size: 13px; margin-bottom: 16px;">Same playbook as the SPFA scrape for Josh. These people SEND roofers business. Scrapable directories exist.</p>
+
+    <div class="lead-source">
+      <h3>Real Estate Agents — Seattle Metro</h3>
+      <div class="lead-type">Zillow / Realtor.com / Redfin agent directories</div>
+      <div class="details">
+        Agents refer roofers for pre-sale inspections, buyer repair negotiations, and post-close repairs. A single agent sending 2-3 referrals/year is a steady pipeline. Seattle metro has thousands of active agents.
+      </div>
+      <div class="est">
+        <div class="est-item"><div class="est-val">1,000+</div><div class="est-label">Estimated Contacts</div></div>
+        <div class="est-item"><div class="est-val">High</div><div class="est-label">Referral Value</div></div>
+        <div class="est-item"><div class="est-val">Easy</div><div class="est-label">Scrape Difficulty</div></div>
+      </div>
+    </div>
+
+    <div class="lead-source">
+      <h3>Property Management Companies</h3>
+      <div class="lead-type">NARPM directory / Google Maps / Yelp</div>
+      <div class="details">
+        Property managers handle ongoing roof maintenance for rental portfolios. One PM company can mean 10-50 roofs under management. Recurring revenue opportunity — maintenance contracts, not just one-off jobs.
+      </div>
+      <div class="est">
+        <div class="est-item"><div class="est-val">200+</div><div class="est-label">Estimated Contacts</div></div>
+        <div class="est-item"><div class="est-val">Very High</div><div class="est-label">Contract Value</div></div>
+        <div class="est-item"><div class="est-val">Easy</div><div class="est-label">Scrape Difficulty</div></div>
+      </div>
+    </div>
+
+    <div class="lead-source">
+      <h3>General Contractors & Builders</h3>
+      <div class="lead-type">WA L&I Contractor Lookup / BBB / HomeAdvisor</div>
+      <div class="details">
+        GCs subcontract roofing on remodels, additions, and new builds. Washington State L&I has a public contractor license lookup with contact info. Filter by Seattle area, active license, relevant specialty.
+      </div>
+      <div class="est">
+        <div class="est-item"><div class="est-val">500+</div><div class="est-label">Estimated Contacts</div></div>
+        <div class="est-item"><div class="est-val">High</div><div class="est-label">Subcontract Value</div></div>
+        <div class="est-item"><div class="est-val">Medium</div><div class="est-label">Scrape Difficulty</div></div>
+      </div>
+    </div>
+
+    <div class="lead-source">
+      <h3>Insurance Agents (Storm Damage Referrals)</h3>
+      <div class="lead-type">State Farm / Allstate / Farmers local agent pages</div>
+      <div class="details">
+        Insurance agents need trusted roofers for storm damage claims. After major weather events, agents refer homeowners directly. Being the "go-to roofer" for local insurance offices is a goldmine.
+      </div>
+      <div class="est">
+        <div class="est-item"><div class="est-val">300+</div><div class="est-label">Estimated Contacts</div></div>
+        <div class="est-item"><div class="est-val">High</div><div class="est-label">Claim Job Value</div></div>
+        <div class="est-item"><div class="est-val">Easy</div><div class="est-label">Scrape Difficulty</div></div>
+      </div>
+    </div>
+
+    <div class="lead-source">
+      <h3>HOA Management Companies</h3>
+      <div class="lead-type">CAI Directory / Google Maps / Community Associations Institute</div>
+      <div class="details">
+        HOAs manage roof replacements for entire communities — one contract can be 50-200 roofs. Massive deal size. Seattle metro has hundreds of HOA communities with professional management.
+      </div>
+      <div class="est">
+        <div class="est-item"><div class="est-val">100+</div><div class="est-label">Estimated Contacts</div></div>
+        <div class="est-item"><div class="est-val">Massive</div><div class="est-label">Deal Size</div></div>
+        <div class="est-item"><div class="est-val">Medium</div><div class="est-label">Scrape Difficulty</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Strategy 2: Direct Homeowner Signals (B2C) <span class="line"></span> <span class="priority-badge med">Medium Priority</span></div>
+    <p style="color: #94a3b8; font-size: 13px; margin-bottom: 16px;">These aren't directories of "people who need roofs" — they're signals that indicate roof work is likely needed. Higher effort, but direct customer acquisition.</p>
+
+    <div class="lead-source">
+      <h3>Recently Sold Homes</h3>
+      <div class="lead-type">Zillow Sold Listings / Redfin / Public Records</div>
+      <div class="details">
+        New homeowners discover roof issues during inspections. Homes sold in the last 6 months in Seattle metro = warm leads for inspections and repairs. "Congratulations on your new home — free roof inspection" mailer campaign.
+      </div>
+      <div class="est">
+        <div class="est-item"><div class="est-val">2,000+</div><div class="est-label">Monthly Sales</div></div>
+        <div class="est-item"><div class="est-val">3-5%</div><div class="est-label">Conversion Rate</div></div>
+        <div class="est-item"><div class="est-val">Medium</div><div class="est-label">Scrape Difficulty</div></div>
+      </div>
+    </div>
+
+    <div class="lead-source">
+      <h3>Aging Roof Data (County Assessor)</h3>
+      <div class="lead-type">King County Assessor Public Records</div>
+      <div class="details">
+        Roofs last 25-30 years. County assessor records show build year and permit history. Homes built 1995-2005 with no roof permit since = likely due for replacement. Highly targeted — these roofs ARE aging out.
+      </div>
+      <div class="est">
+        <div class="est-item"><div class="est-val">10,000+</div><div class="est-label">Aging Roofs</div></div>
+        <div class="est-item"><div class="est-val">High</div><div class="est-label">Intent Signal</div></div>
+        <div class="est-item"><div class="est-val">Hard</div><div class="est-label">Data Extraction</div></div>
+      </div>
+    </div>
+
+    <div class="lead-source">
+      <h3>Building Permit Records</h3>
+      <div class="lead-type">Seattle DCI / King County Permits</div>
+      <div class="details">
+        Homeowners pulling renovation permits (additions, remodels, siding) often need roof work too. Also: competitor intel — see who's pulling roof permits and where demand clusters.
+      </div>
+      <div class="est">
+        <div class="est-item"><div class="est-val">500+/mo</div><div class="est-label">Renovation Permits</div></div>
+        <div class="est-item"><div class="est-val">Medium</div><div class="est-label">Roof Correlation</div></div>
+        <div class="est-item"><div class="est-val">Medium</div><div class="est-label">API Access</div></div>
+      </div>
+    </div>
+
+    <div class="lead-source">
+      <h3>Post-Storm Targeted Outreach</h3>
+      <div class="lead-type">NOAA Weather Data / Zip Code Mapping</div>
+      <div class="details">
+        After hail or high wind events, cross-reference affected zip codes with homeowner data. Immediate door-knocking / mailer campaigns. Time-sensitive — first roofer to reach the homeowner wins.
+      </div>
+      <div class="est">
+        <div class="est-item"><div class="est-val">Variable</div><div class="est-label">Storm Dependent</div></div>
+        <div class="est-item"><div class="est-val">Very High</div><div class="est-label">Urgency</div></div>
+        <div class="est-item"><div class="est-val">Medium</div><div class="est-label">Automation Potential</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Action Plan — Next Steps <span class="line"></span></div>
+    <div class="card" style="max-width: 700px;">
+      <ul class="action-list">
+        <li><span class="action-num">1</span> Scrape Seattle real estate agents from Zillow/Realtor.com — target 500-1,000 contacts with name, brokerage, phone, email</li>
+        <li><span class="action-num">2</span> Scrape property management companies from Google Maps / NARPM — target 200+ contacts</li>
+        <li><span class="action-num">3</span> Load all contacts into SRC's Twenty CRM workspace</li>
+        <li><span class="action-num">4</span> Build outreach email templates: "roofing partner for your clients" angle for agents, "maintenance contracts" for PMs</li>
+        <li><span class="action-num">5</span> Set up automated SEO monitoring for SRC — weekly rank reports via DataForSEO</li>
+        <li><span class="action-num">6</span> Create SRC-specific blog content pipeline — target "Seattle roofing" keywords</li>
+        <li><span class="action-num">7</span> Explore King County Assessor API for aging roof data (longer-term)</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ============ JOSH TAB ============ -->
+<div id="tab-josh" class="tab-content">
+  <div class="page-header">
+    <h1>Josh — Spray Foam Insurance Leads</h1>
+    <p>800+ spray foam contractors scraped from SPFA directory. Contacts loaded into Josh's Twenty CRM. Next: outreach automation.</p>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-value green">800+</div>
+      <div class="stat-label">Contacts Scraped</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value green">Done</div>
+      <div class="stat-label" style="font-size: 11px;">CRM Loaded</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value amber">Next</div>
+      <div class="stat-label">Outreach Setup</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">0</div>
+      <div class="stat-label">Emails Sent</div>
+    </div>
+  </div>
+
+  <div class="pipeline">
+    <div class="pipeline-step done">Scrape SPFA<span class="step-label">800+ contacts</span></div>
+    <div class="pipeline-step done">Load CRM<span class="step-label">Twenty workspace</span></div>
+    <div class="pipeline-step active">Email Templates<span class="step-label">Insurance pitch</span></div>
+    <div class="pipeline-step">Outreach<span class="step-label">Automated sends</span></div>
+    <div class="pipeline-step">Follow-up<span class="step-label">CRM pipeline</span></div>
+    <div class="pipeline-step">Close<span class="step-label">Policy bound</span></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">What Josh Needs Next <span class="line"></span></div>
+    <div class="card-grid">
+      <div class="card">
+        <h3>Email Campaign Templates</h3>
+        <p>Cold outreach templates for spray foam contractors about insurance. Value prop: industry-specific coverage, competitive rates, claims experience with SPF projects.</p>
+        <span class="tag tag-amber">To Build</span>
+      </div>
+      <div class="card">
+        <h3>AgentMail Integration</h3>
+        <p>Automated email sending via AgentMail API. Personalized per-contact, track opens/replies, auto-log to CRM. Agent handles the campaign autonomously.</p>
+        <span class="tag tag-amber">To Build</span>
+      </div>
+      <div class="card">
+        <h3>Additional Lead Sources</h3>
+        <p>Beyond SPFA: scrape SPI (Spray Polyurethane Foam Alliance regional chapters), ICAA, state contractor license boards for insulation contractors.</p>
+        <span class="tag tag-gray">Future</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ALL CLIENTS TAB ============ -->
+<div id="tab-clients" class="tab-content">
+  <div class="page-header">
+    <h1>Client Automation Status</h1>
+    <p>Every client should have automations running. Most have zero. This is the gap we need to close.</p>
+  </div>
+
+  <div class="client-row">
+    <div class="client-header">
+      <div><span class="client-name">Josh</span> <span class="client-domain">josh.jam-bot.com</span></div>
+      <span class="priority-badge high">Active Lead Gen</span>
+    </div>
+    <div class="auto-bar">
+      <span class="auto-chip on"><span class="status-dot live"></span>CRM Contacts</span>
+      <span class="auto-chip on"><span class="status-dot live"></span>Lead Scraping</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Email Outreach</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>SEO Monitoring</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Blog Pipeline</span>
+    </div>
+    <div class="util-bar-wrap"><div class="util-bar mid" style="width: 35%;"></div></div>
+    <div class="util-label"><span>AI Utilization</span><span>35%</span></div>
+  </div>
+
+  <div class="client-row">
+    <div class="client-header">
+      <div><span class="client-name">SRC (Seattle Roofing)</span> <span class="client-domain">src.jam-bot.com</span></div>
+      <span class="priority-badge high">Needs Lead Gen</span>
+    </div>
+    <div class="auto-bar">
+      <span class="auto-chip off"><span class="status-dot off"></span>CRM Contacts</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Lead Scraping</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Email Outreach</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>SEO Monitoring</span>
+      <span class="auto-chip partial"><span class="status-dot planned"></span>Website</span>
+    </div>
+    <div class="util-bar-wrap"><div class="util-bar low" style="width: 8%;"></div></div>
+    <div class="util-label"><span>AI Utilization</span><span>8%</span></div>
+  </div>
+
+  <div class="client-row">
+    <div class="client-header">
+      <div><span class="client-name">Nick</span> <span class="client-domain">nick.jam-bot.com</span></div>
+      <span class="priority-badge med">Needs Automations</span>
+    </div>
+    <div class="auto-bar">
+      <span class="auto-chip off"><span class="status-dot off"></span>CRM Contacts</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Lead Scraping</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Email Outreach</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>SEO Monitoring</span>
+      <span class="auto-chip partial"><span class="status-dot planned"></span>Website</span>
+    </div>
+    <div class="util-bar-wrap"><div class="util-bar low" style="width: 5%;"></div></div>
+    <div class="util-label"><span>AI Utilization</span><span>5%</span></div>
+  </div>
+
+  <div class="client-row">
+    <div class="client-header">
+      <div><span class="client-name">ICA</span> <span class="client-domain">ica.jam-bot.com</span></div>
+      <span class="priority-badge med">Needs Automations</span>
+    </div>
+    <div class="auto-bar">
+      <span class="auto-chip off"><span class="status-dot off"></span>CRM Contacts</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Lead Scraping</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Email Outreach</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>SEO Monitoring</span>
+      <span class="auto-chip partial"><span class="status-dot planned"></span>Website</span>
+    </div>
+    <div class="util-bar-wrap"><div class="util-bar low" style="width: 5%;"></div></div>
+    <div class="util-label"><span>AI Utilization</span><span>5%</span></div>
+  </div>
+
+  <div class="client-row">
+    <div class="client-header">
+      <div><span class="client-name">DSF</span> <span class="client-domain">dsf.jam-bot.com</span></div>
+      <span class="priority-badge low">Needs Plan</span>
+    </div>
+    <div class="auto-bar">
+      <span class="auto-chip off"><span class="status-dot off"></span>CRM Contacts</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Lead Scraping</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Email Outreach</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>SEO Monitoring</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Website</span>
+    </div>
+    <div class="util-bar-wrap"><div class="util-bar low" style="width: 2%;"></div></div>
+    <div class="util-label"><span>AI Utilization</span><span>2%</span></div>
+  </div>
+
+  <div class="client-row">
+    <div class="client-header">
+      <div><span class="client-name">Foamology</span> <span class="client-domain">foamology.jam-bot.com</span></div>
+      <span class="priority-badge low">Needs Plan</span>
+    </div>
+    <div class="auto-bar">
+      <span class="auto-chip off"><span class="status-dot off"></span>CRM Contacts</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Lead Scraping</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Email Outreach</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>SEO Monitoring</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Website</span>
+    </div>
+    <div class="util-bar-wrap"><div class="util-bar low" style="width: 2%;"></div></div>
+    <div class="util-label"><span>AI Utilization</span><span>2%</span></div>
+  </div>
+
+  <div class="client-row">
+    <div class="client-header">
+      <div><span class="client-name">EDI</span> <span class="client-domain">edi.jam-bot.com</span></div>
+      <span class="priority-badge low">Needs Plan</span>
+    </div>
+    <div class="auto-bar">
+      <span class="auto-chip off"><span class="status-dot off"></span>CRM Contacts</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Lead Scraping</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Email Outreach</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>SEO Monitoring</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Website</span>
+    </div>
+    <div class="util-bar-wrap"><div class="util-bar low" style="width: 2%;"></div></div>
+    <div class="util-label"><span>AI Utilization</span><span>2%</span></div>
+  </div>
+
+  <div class="client-row">
+    <div class="client-header">
+      <div><span class="client-name">KoolFoam</span> <span class="client-domain">koolfoam.jam-bot.com</span></div>
+      <span class="priority-badge low">Needs Plan</span>
+    </div>
+    <div class="auto-bar">
+      <span class="auto-chip off"><span class="status-dot off"></span>CRM Contacts</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Lead Scraping</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Email Outreach</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>SEO Monitoring</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Website</span>
+    </div>
+    <div class="util-bar-wrap"><div class="util-bar low" style="width: 2%;"></div></div>
+    <div class="util-label"><span>AI Utilization</span><span>2%</span></div>
+  </div>
+
+  <div class="client-row">
+    <div class="client-header">
+      <div><span class="client-name">Allstate</span> <span class="client-domain">allstate.jam-bot.com</span></div>
+      <span class="priority-badge low">Needs Plan</span>
+    </div>
+    <div class="auto-bar">
+      <span class="auto-chip off"><span class="status-dot off"></span>CRM Contacts</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Lead Scraping</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Email Outreach</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>SEO Monitoring</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Website</span>
+    </div>
+    <div class="util-bar-wrap"><div class="util-bar low" style="width: 2%;"></div></div>
+    <div class="util-label"><span>AI Utilization</span><span>2%</span></div>
+  </div>
+
+  <div class="client-row">
+    <div class="client-header">
+      <div><span class="client-name">Bricks</span> <span class="client-domain">bricks.jam-bot.com</span></div>
+      <span class="priority-badge low">Needs Plan</span>
+    </div>
+    <div class="auto-bar">
+      <span class="auto-chip off"><span class="status-dot off"></span>CRM Contacts</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Lead Scraping</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Email Outreach</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>SEO Monitoring</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Website</span>
+    </div>
+    <div class="util-bar-wrap"><div class="util-bar low" style="width: 2%;"></div></div>
+    <div class="util-label"><span>AI Utilization</span><span>2%</span></div>
+  </div>
+
+  <div class="client-row">
+    <div class="client-header">
+      <div><span class="client-name">Danielle</span> <span class="client-domain">danielle.jam-bot.com</span></div>
+      <span class="priority-badge low">Needs Plan</span>
+    </div>
+    <div class="auto-bar">
+      <span class="auto-chip off"><span class="status-dot off"></span>CRM Contacts</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Lead Scraping</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Email Outreach</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>SEO Monitoring</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Website</span>
+    </div>
+    <div class="util-bar-wrap"><div class="util-bar low" style="width: 2%;"></div></div>
+    <div class="util-label"><span>AI Utilization</span><span>2%</span></div>
+  </div>
+
+  <div class="client-row">
+    <div class="client-header">
+      <div><span class="client-name">BHB</span> <span class="client-domain">bhb.jam-bot.com</span></div>
+      <span class="priority-badge low">Needs Plan</span>
+    </div>
+    <div class="auto-bar">
+      <span class="auto-chip off"><span class="status-dot off"></span>CRM Contacts</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Lead Scraping</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Email Outreach</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>SEO Monitoring</span>
+      <span class="auto-chip off"><span class="status-dot off"></span>Website</span>
+    </div>
+    <div class="util-bar-wrap"><div class="util-bar low" style="width: 2%;"></div></div>
+    <div class="util-label"><span>AI Utilization</span><span>2%</span></div>
+  </div>
+</div>
+
+<!-- ============ AUTOMATIONS TAB ============ -->
+<div id="tab-automations" class="tab-content">
+  <div class="page-header">
+    <h1>Automation Systems to Build</h1>
+    <p>These are the reusable automation pipelines that every client should get. Build once, deploy to all. Each one leverages AI infrastructure we're already paying for.</p>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Tier 1 — Lead Generation Engine <span class="line"></span> <span class="priority-badge high">Build First</span></div>
+    <div class="card-grid">
+      <div class="card">
+        <h3>Industry-Specific Lead Scraper</h3>
+        <p>Per-client scrape configs. Identify the right directories/sources for each client's industry, scrape contacts, deduplicate, and load directly into their Twenty CRM workspace.</p>
+        <span class="tag tag-green">Proven (SPFA)</span>
+        <span class="tag tag-blue">z-code + scraping</span>
+        <div style="margin-top: 12px;">
+          <ul class="action-list">
+            <li><span class="action-num">1</span>Create per-client scrape config (target URLs, selectors, fields)</li>
+            <li><span class="action-num">2</span>Scrape → clean → dedupe → format for Twenty CRM API</li>
+            <li><span class="action-num">3</span>Auto-load to CRM via REST API (people + companies)</li>
+            <li><span class="action-num">4</span>Schedule recurring scrapes for new listings</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card">
+        <h3>CRM Pipeline Automation</h3>
+        <p>Auto-create opportunities when contacts are loaded. Track outreach status, move through pipeline stages based on email opens/replies. Agent monitors and follows up.</p>
+        <span class="tag tag-amber">To Build</span>
+        <span class="tag tag-blue">Twenty CRM API</span>
+      </div>
+      <div class="card">
+        <h3>Email Outreach Campaigns</h3>
+        <p>AgentMail integration for automated cold outreach. Per-client templates, personalization from CRM data, drip sequences, reply detection, auto-log to CRM pipeline.</p>
+        <span class="tag tag-amber">To Build</span>
+        <span class="tag tag-blue">AgentMail + CRM</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Tier 2 — Content & SEO Engine <span class="line"></span> <span class="priority-badge med">Build Second</span></div>
+    <div class="card-grid">
+      <div class="card">
+        <h3>Automated SEO Monitoring</h3>
+        <p>Weekly DataForSEO reports per client: keyword rankings, competitor movements, backlink changes, SERP feature tracking. Auto-generated, saved to canvas page.</p>
+        <span class="tag tag-amber">DataForSEO Connected</span>
+        <span class="tag tag-blue">Needs automation layer</span>
+      </div>
+      <div class="card">
+        <h3>Blog Content Pipeline</h3>
+        <p>Social Dashboard research pipeline generates full articles via z-code. Schedule weekly: research → outline → draft → publish. Each client gets SEO-targeted content automatically.</p>
+        <span class="tag tag-green">Pipeline Built</span>
+        <span class="tag tag-blue">Needs scheduling per client</span>
+      </div>
+      <div class="card">
+        <h3>Social Media Posting</h3>
+        <p>Auto-generate social posts from blog content, client events, seasonal topics. Schedule across platforms. Agent creates, client approves in canvas dashboard.</p>
+        <span class="tag tag-amber">Social Dashboard exists</span>
+        <span class="tag tag-blue">Needs auto-generation</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Tier 3 — Intelligence & Reporting <span class="line"></span> <span class="priority-badge low">Build Third</span></div>
+    <div class="card-grid">
+      <div class="card">
+        <h3>Client Activity Dashboard</h3>
+        <p>Per-client canvas page showing: leads in pipeline, emails sent/opened, SEO rankings, blog posts published, content calendar. The client sees their AI working.</p>
+        <span class="tag tag-gray">To Design</span>
+      </div>
+      <div class="card">
+        <h3>Competitor Monitoring</h3>
+        <p>Track each client's competitors: ranking changes, new content, ad campaigns, review activity. Weekly digest with actionable recommendations.</p>
+        <span class="tag tag-gray">To Design</span>
+        <span class="tag tag-blue">DataForSEO + scraping</span>
+      </div>
+      <div class="card">
+        <h3>Review Management</h3>
+        <p>Monitor Google/Yelp reviews for each client. Alert on new reviews. Draft response suggestions. Track review velocity vs competitors.</p>
+        <span class="tag tag-gray">To Design</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Implementation Architecture <span class="line"></span></div>
+    <div class="card" style="max-width: 800px;">
+      <h3>How It All Connects</h3>
+      <div style="font-family: monospace; font-size: 12px; color: #94a3b8; line-height: 1.8; padding: 16px; background: #0a0a0a; border-radius: 8px; margin-top: 12px; overflow-x: auto;">
+<pre style="margin: 0; color: #94a3b8;">
+  Scrape Sources          Twenty CRM           AgentMail          Client Canvas
+  (z-code + host)         (per-workspace)      (per-client)       (dashboard)
+       |                       |                    |                  |
+       v                       v                    v                  v
+  [Lead Scraper] --POST--> [Contacts] --feed--> [Campaigns] --log--> [Pipeline View]
+       |                   [Companies]          [Templates]          [Stats]
+       |                   [Opportunities]      [Drip Seq]           [Reports]
+       |                       |                    |                  |
+       +--- DataForSEO -------+---- Blog Pipeline --+-- Social Posts --+
+            (SEO data)              (z-code)             (auto-gen)
+
+  Cron Layer (host-side, NOT openclaw cron):
+  - Every 6h: check for new scrape sources
+  - Weekly: DataForSEO rank pull + report generation
+  - Weekly: Blog article pipeline trigger
+  - Daily: CRM pipeline stage updates
+  - Daily: Client dashboard refresh
+</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function showTab(name) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.target.closest('.tab').classList.add('active');
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Mockup — Session Timeline</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0a0e17;
+    color: #c8d6e5;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0;
+    width: 220px; background: #0d1220;
+    border-right: 1px solid #1a2236; padding: 20px 0; z-index: 10;
+  }
+  .sidebar-logo { padding: 0 20px 20px; border-bottom: 1px solid #1a2236; margin-bottom: 12px; }
+  .sidebar-logo h2 { font-size: 16px; color: #00d4aa; letter-spacing: 1px; font-family: 'SF Mono', monospace; }
+  .sidebar-logo span { font-size: 10px; color: #556; display: block; margin-top: 2px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 20px;
+    color: #556; font-size: 13px; cursor: pointer; border-left: 3px solid transparent;
+    transition: all 0.2s;
+  }
+  .nav-item:hover { color: #c8d6e5; background: #111827; }
+  .nav-item.active { color: #6366f1; background: #0d0d2e; border-left-color: #6366f1; }
+  .nav-icon { width: 16px; text-align: center; font-size: 14px; }
+
+  .main { margin-left: 220px; padding: 24px; }
+
+  .page-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;
+  }
+  .page-header h1 { font-size: 22px; color: #fff; font-weight: 600; }
+  .header-controls { display: flex; gap: 8px; align-items: center; }
+  .date-selector {
+    padding: 8px 14px; background: #111827; border: 1px solid #1a2236;
+    border-radius: 8px; color: #c8d6e5; font-size: 12px; font-family: inherit;
+  }
+  .header-btn {
+    padding: 8px 14px; background: #111827; border: 1px solid #1a2236;
+    border-radius: 8px; color: #889; font-size: 12px; cursor: pointer;
+    font-family: inherit; transition: all 0.2s;
+  }
+  .header-btn:hover { border-color: #3a5a86; color: #fff; }
+
+  /* Stats Row */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px;
+  }
+  .stat-card {
+    background: #111827; border: 1px solid #1a2236; border-radius: 10px;
+    padding: 16px; text-align: center;
+  }
+  .stat-value { font-size: 24px; font-weight: 700; color: #fff; }
+  .stat-label { font-size: 11px; color: #556; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* Timeline Grid */
+  .timeline-container {
+    background: #111827; border: 1px solid #1a2236; border-radius: 10px;
+    overflow: hidden; margin-bottom: 24px;
+  }
+  .timeline-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid #1a2236; background: #0d1220;
+  }
+  .timeline-header h3 { font-size: 13px; color: #fff; font-weight: 600; }
+  .timeline-legend {
+    display: flex; gap: 16px; font-size: 10px; color: #556;
+  }
+  .legend-item { display: flex; align-items: center; gap: 4px; }
+  .legend-bar { width: 16px; height: 6px; border-radius: 3px; }
+
+  .timeline-body { padding: 16px; overflow-x: auto; }
+
+  /* Hour Grid */
+  .hour-grid {
+    display: grid;
+    grid-template-columns: 120px repeat(24, 1fr);
+    gap: 0;
+    min-width: 800px;
+  }
+  .hour-labels {
+    display: contents;
+  }
+  .hour-label {
+    text-align: center; font-size: 9px; color: #334;
+    padding: 4px 0; border-bottom: 1px solid #0d1220;
+  }
+  .hour-label.now { color: #00d4aa; font-weight: 700; }
+
+  .user-row {
+    display: contents;
+  }
+  .user-label {
+    display: flex; align-items: center; gap: 8px; padding: 12px 8px;
+    border-bottom: 1px solid #0d1220; font-size: 12px; color: #c8d6e5;
+  }
+  .user-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+  .user-dot.online { background: #00d4aa; }
+  .user-dot.offline { background: #445; }
+
+  .hour-cell {
+    padding: 8px 2px; border-bottom: 1px solid #0d1220;
+    border-left: 1px solid #0a0e17; position: relative;
+    min-height: 44px;
+  }
+  .hour-cell.now-col { background: rgba(0,212,170,0.03); }
+
+  /* Session Bars */
+  .session-bar {
+    height: 8px; border-radius: 4px; margin: 2px 0;
+    position: relative; cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .session-bar:hover { opacity: 0.8; }
+  .session-bar.voice { background: #6366f1; }
+  .session-bar.active { background: #00d4aa; animation: sessionPulse 2s infinite; }
+  .session-bar.idle { background: #1a2236; }
+  .session-bar.tools { background: #f0c040; height: 4px; margin-top: 1px; }
+
+  @keyframes sessionPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  /* Conversation Dots */
+  .convo-dots {
+    display: flex; gap: 1px; flex-wrap: wrap; margin-top: 4px;
+  }
+  .convo-dot {
+    width: 4px; height: 4px; border-radius: 50%; background: #4ca8ff;
+    opacity: 0.6;
+  }
+  .convo-dot.has-tool { background: #f0c040; }
+  .convo-dot.long { background: #f07070; }
+
+  /* Session Detail Panel */
+  .detail-panel {
+    background: #111827; border: 1px solid #1a2236; border-radius: 10px;
+    overflow: hidden; margin-bottom: 24px;
+  }
+  .detail-header {
+    padding: 12px 16px; border-bottom: 1px solid #1a2236; background: #0d1220;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .detail-header h3 { font-size: 13px; color: #fff; font-weight: 600; }
+  .detail-body { padding: 16px; }
+
+  .session-cards {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 12px;
+  }
+  .session-card {
+    background: #0d1220; border: 1px solid #1a2236; border-radius: 8px;
+    padding: 14px; transition: border-color 0.2s;
+  }
+  .session-card:hover { border-color: #2a3a56; }
+  .session-card.active-session { border-color: #00d4aa; }
+
+  .sc-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px;
+  }
+  .sc-user {
+    font-size: 13px; color: #fff; font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .sc-status {
+    font-size: 10px; padding: 2px 8px; border-radius: 8px;
+  }
+  .sc-status.active { background: #0d2818; color: #00d4aa; }
+  .sc-status.ended { background: #1a2236; color: #667; }
+
+  .sc-stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    margin-bottom: 10px;
+  }
+  .sc-stat { text-align: center; }
+  .sc-stat-val { font-size: 14px; font-weight: 600; color: #fff; }
+  .sc-stat-lbl { font-size: 9px; color: #445; text-transform: uppercase; }
+
+  .sc-metrics {
+    display: flex; gap: 12px; font-size: 11px; color: #667;
+  }
+  .sc-metric { display: flex; align-items: center; gap: 4px; }
+
+  /* Response Time Chart */
+  .response-chart {
+    background: #111827; border: 1px solid #1a2236; border-radius: 10px;
+    padding: 16px; margin-bottom: 24px;
+  }
+  .response-chart h3 {
+    font-size: 13px; color: #fff; font-weight: 600; margin-bottom: 12px;
+  }
+  .chart-area {
+    display: flex; align-items: flex-end; gap: 3px; height: 100px;
+    padding: 0 4px;
+  }
+  .response-bar {
+    flex: 1; min-width: 4px; border-radius: 2px 2px 0 0;
+    transition: all 0.3s; cursor: pointer;
+  }
+  .response-bar:hover { opacity: 0.7; }
+  .chart-labels {
+    display: flex; justify-content: space-between; margin-top: 6px;
+    font-size: 9px; color: #334;
+  }
+  .chart-y-labels {
+    display: flex; flex-direction: column; justify-content: space-between;
+    height: 100px; margin-right: 8px; font-size: 9px; color: #334;
+    text-align: right; min-width: 28px;
+  }
+
+  /* Peak Hours Heatmap */
+  .peak-panel {
+    background: #111827; border: 1px solid #1a2236; border-radius: 10px;
+    padding: 16px; margin-bottom: 24px;
+  }
+  .peak-title {
+    font-size: 13px; color: #fff; font-weight: 600; margin-bottom: 12px;
+  }
+  .peak-grid {
+    display: grid; grid-template-columns: 50px repeat(7, 1fr); gap: 3px;
+  }
+  .peak-hour-label {
+    font-size: 9px; color: #445; display: flex; align-items: center;
+    justify-content: flex-end; padding-right: 8px;
+  }
+  .peak-cell {
+    aspect-ratio: 2; border-radius: 3px; min-height: 12px;
+  }
+  .pk0 { background: #111827; }
+  .pk1 { background: #0d2818; }
+  .pk2 { background: #0d3828; }
+  .pk3 { background: #1a4d2e; }
+  .pk4 { background: #2d7040; }
+  .pk5 { background: #40a050; }
+  .peak-day-labels {
+    display: grid; grid-template-columns: 50px repeat(7, 1fr); gap: 3px;
+    margin-top: 4px;
+  }
+  .peak-day { font-size: 9px; color: #445; text-align: center; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .mockup-badge {
+    position: fixed; bottom: 16px; right: 16px;
+    background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.3);
+    color: #6366f1; padding: 6px 14px; border-radius: 20px;
+    font-size: 10px; letter-spacing: 1px; text-transform: uppercase; z-index: 100;
+  }
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <h2>JAMBOT</h2>
+    <span>Admin Dashboard</span>
+  </div>
+  <div class="nav-item"><span class="nav-icon">&#9632;</span> Overview</div>
+  <div class="nav-item"><span class="nav-icon">&#9679;</span> Clients</div>
+  <div class="nav-item"><span class="nav-icon">&#9993;</span> Conversations</div>
+  <div class="nav-item"><span class="nav-icon">&#9830;</span> Canvas</div>
+  <div class="nav-item"><span class="nav-icon">&#9835;</span> Music</div>
+  <div class="nav-item"><span class="nav-icon">$</span> Costs</div>
+  <div class="nav-item active"><span class="nav-icon">&#9201;</span> Sessions</div>
+  <div class="nav-item"><span class="nav-icon">&#9881;</span> System</div>
+  <div class="nav-item"><span class="nav-icon">&#9888;</span> Alerts</div>
+</nav>
+
+<div class="main">
+
+  <div class="page-header">
+    <h1>Session Timeline</h1>
+    <div class="header-controls">
+      <input type="date" class="date-selector" value="2026-03-04">
+      <button class="header-btn">Today</button>
+      <button class="header-btn">Yesterday</button>
+      <button class="header-btn">Last 7 Days</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-value">18</div>
+      <div class="stat-label">Sessions Today</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">6h 42m</div>
+      <div class="stat-label">Total Active Time</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">224</div>
+      <div class="stat-label">Conversations</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">2.8s</div>
+      <div class="stat-label">Avg Response Time</div>
+    </div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="timeline-container">
+    <div class="timeline-header">
+      <h3>Today's Activity — March 4, 2026</h3>
+      <div class="timeline-legend">
+        <div class="legend-item"><span class="legend-bar" style="background:#6366f1"></span> Voice Session</div>
+        <div class="legend-item"><span class="legend-bar" style="background:#00d4aa"></span> Active Now</div>
+        <div class="legend-item"><span class="legend-bar" style="background:#f0c040;height:4px"></span> Tool Use</div>
+        <div class="legend-item"><span style="width:5px;height:5px;border-radius:50%;background:#4ca8ff;display:inline-block"></span> Conversation</div>
+      </div>
+    </div>
+    <div class="timeline-body">
+      <div class="hour-grid">
+        <!-- Hour labels -->
+        <div class="hour-label" style="grid-column:1"></div>
+        <div class="hour-label">0</div><div class="hour-label">1</div><div class="hour-label">2</div><div class="hour-label">3</div>
+        <div class="hour-label">4</div><div class="hour-label">5</div><div class="hour-label">6</div><div class="hour-label">7</div>
+        <div class="hour-label">8</div><div class="hour-label">9</div><div class="hour-label">10</div><div class="hour-label">11</div>
+        <div class="hour-label">12</div><div class="hour-label">13</div><div class="hour-label now">14</div><div class="hour-label">15</div>
+        <div class="hour-label">16</div><div class="hour-label">17</div><div class="hour-label">18</div><div class="hour-label">19</div>
+        <div class="hour-label">20</div><div class="hour-label">21</div><div class="hour-label">22</div><div class="hour-label">23</div>
+
+        <!-- test-dev -->
+        <div class="user-label"><span class="user-dot online"></span> test-dev</div>
+        <div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div>
+        <div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div>
+        <div class="hour-cell"><div class="session-bar voice" style="width:40%;margin-left:60%"></div></div>
+        <div class="hour-cell"><div class="session-bar voice"></div><div class="convo-dots"><span class="convo-dot"></span><span class="convo-dot"></span><span class="convo-dot has-tool"></span><span class="convo-dot"></span><span class="convo-dot"></span></div></div>
+        <div class="hour-cell"><div class="session-bar voice"></div><div class="session-bar tools" style="width:30%"></div><div class="convo-dots"><span class="convo-dot"></span><span class="convo-dot"></span><span class="convo-dot has-tool"></span><span class="convo-dot"></span><span class="convo-dot"></span><span class="convo-dot"></span><span class="convo-dot has-tool"></span><span class="convo-dot"></span><span class="convo-dot"></span><span class="convo-dot"></span></div></div>
+        <div class="hour-cell"><div class="session-bar voice"></div><div class="convo-dots"><span class="convo-dot"></span><span class="convo-dot"></span><span class="convo-dot"></span><span class="convo-dot has-tool"></span><span class="convo-dot"></span><span class="convo-dot"></span><span class="convo-dot"></span></div></div>
+        <div class="hour-cell"><div class="session-bar voice" style="width:60%"></div><div class="convo-dots"><span class="convo-dot"></span><span class="convo-dot"></span><span class="convo-dot"></span></div></div>
+        <div class="hour-cell"></div>
+        <div class="hour-cell"><div class="session-bar voice" style="width:80%;margin-left:20%"></div><div class="session-bar tools" style="width:40%;margin-left:20%"></div><div class="convo-dots"><span class="convo-dot"></span><span class="convo-dot has-tool"></span><span class="convo-dot has-tool"></span><span class="convo-dot"></span><span class="convo-dot"></span><span class="convo-dot has-tool"></span></div></div>
+        <div class="hour-cell now-col"><div class="session-bar active"></div><div class="session-bar tools" style="width:20%"></div><div class="convo-dots"><span class="convo-dot"></span><span class="convo-dot has-tool"></span><span class="convo-dot"></span></div></div>
+        <div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div>
+        <div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div>
+
+        <!-- brad -->
+        <div class="user-label"><span class="user-dot offline"></span> brad</div>
+        <div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div>
+        <div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div>
+        <div class="hour-cell"></div>
+        <div class="hour-cell"><div class="session-bar voice" style="width:50%;margin-left:50%"></div></div>
+        <div class="hour-cell"><div class="session-bar voice"></div><div class="session-bar tools" style="width:60%"></div><div class="convo-dots"><span class="convo-dot"></span><span class="convo-dot has-tool"></span><span class="convo-dot has-tool"></span><span class="convo-dot"></span><span class="convo-dot has-tool"></span><span class="convo-dot has-tool"></span><span class="convo-dot"></span></div></div>
+        <div class="hour-cell"><div class="session-bar voice"></div><div class="session-bar tools" style="width:40%"></div><div class="convo-dots"><span class="convo-dot"></span><span class="convo-dot has-tool"></span><span class="convo-dot has-tool"></span><span class="convo-dot has-tool"></span><span class="convo-dot"></span><span class="convo-dot has-tool"></span><span class="convo-dot"></span><span class="convo-dot has-tool"></span></div></div>
+        <div class="hour-cell"><div class="session-bar voice" style="width:70%"></div><div class="convo-dots"><span class="convo-dot"></span><span class="convo-dot has-tool"></span><span class="convo-dot"></span><span class="convo-dot has-tool"></span></div></div>
+        <div class="hour-cell"></div>
+        <div class="hour-cell now-col"></div>
+        <div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div>
+        <div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div>
+        <div class="hour-cell"></div>
+
+        <!-- nick -->
+        <div class="user-label"><span class="user-dot offline"></span> nick</div>
+        <div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div>
+        <div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div>
+        <div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div>
+        <div class="hour-cell"></div><div class="hour-cell"></div>
+        <div class="hour-cell now-col"></div>
+        <div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div>
+        <div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div><div class="hour-cell"></div>
+        <div class="hour-cell"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Sessions -->
+  <div class="detail-panel">
+    <div class="detail-header">
+      <h3>Session Details — Today</h3>
+    </div>
+    <div class="detail-body">
+      <div class="session-cards">
+
+        <div class="session-card active-session">
+          <div class="sc-header">
+            <span class="sc-user"><span class="user-dot online"></span> test-dev</span>
+            <span class="sc-status active">Active Now</span>
+          </div>
+          <div class="sc-stats">
+            <div class="sc-stat"><div class="sc-stat-val">87</div><div class="sc-stat-lbl">Messages</div></div>
+            <div class="sc-stat"><div class="sc-stat-val">2h 14m</div><div class="sc-stat-lbl">Duration</div></div>
+            <div class="sc-stat"><div class="sc-stat-val">2.1s</div><div class="sc-stat-lbl">Avg Response</div></div>
+            <div class="sc-stat"><div class="sc-stat-val">$0.84</div><div class="sc-stat-lbl">Cost</div></div>
+          </div>
+          <div class="sc-metrics">
+            <span class="sc-metric">&#9881; 12 tool calls</span>
+            <span class="sc-metric">&#9835; 3 songs</span>
+            <span class="sc-metric">&#9830; 2 canvas pages</span>
+            <span class="sc-metric">Cache: 91%</span>
+          </div>
+        </div>
+
+        <div class="session-card">
+          <div class="sc-header">
+            <span class="sc-user"><span class="user-dot offline"></span> test-dev</span>
+            <span class="sc-status ended">Ended 12:42</span>
+          </div>
+          <div class="sc-stats">
+            <div class="sc-stat"><div class="sc-stat-val">54</div><div class="sc-stat-lbl">Messages</div></div>
+            <div class="sc-stat"><div class="sc-stat-val">3h 08m</div><div class="sc-stat-lbl">Duration</div></div>
+            <div class="sc-stat"><div class="sc-stat-val">2.8s</div><div class="sc-stat-lbl">Avg Response</div></div>
+            <div class="sc-stat"><div class="sc-stat-val">$0.52</div><div class="sc-stat-lbl">Cost</div></div>
+          </div>
+          <div class="sc-metrics">
+            <span class="sc-metric">&#9881; 8 tool calls</span>
+            <span class="sc-metric">&#9835; 5 songs</span>
+            <span class="sc-metric">1 compaction</span>
+            <span class="sc-metric">Cache: 87%</span>
+          </div>
+        </div>
+
+        <div class="session-card">
+          <div class="sc-header">
+            <span class="sc-user"><span class="user-dot offline"></span> brad</span>
+            <span class="sc-status ended">Ended 12:55</span>
+          </div>
+          <div class="sc-stats">
+            <div class="sc-stat"><div class="sc-stat-val">27</div><div class="sc-stat-lbl">Messages</div></div>
+            <div class="sc-stat"><div class="sc-stat-val">2h 42m</div><div class="sc-stat-lbl">Duration</div></div>
+            <div class="sc-stat"><div class="sc-stat-val">3.4s</div><div class="sc-stat-lbl">Avg Response</div></div>
+            <div class="sc-stat"><div class="sc-stat-val">$0.06</div><div class="sc-stat-lbl">Cost</div></div>
+          </div>
+          <div class="sc-metrics">
+            <span class="sc-metric">&#9881; 19 tool calls</span>
+            <span class="sc-metric">&#9835; 8 songs</span>
+            <span class="sc-metric">&#9830; 1 canvas page</span>
+            <span class="sc-metric">Cache: 82%</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <!-- Response Time Distribution -->
+    <div class="response-chart">
+      <h3>Response Time Distribution (Today)</h3>
+      <div style="display:flex">
+        <div class="chart-y-labels">
+          <span>60s</span><span>45s</span><span>30s</span><span>15s</span><span>0s</span>
+        </div>
+        <div class="chart-area" style="flex:1">
+          <div class="response-bar" style="height:5%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:4%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:6%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:3%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:5%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:4%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:7%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:3%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:5%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:4%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:3%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:45%;background:#f04040" title="Cold start"></div>
+          <div class="response-bar" style="height:25%;background:#f0c040"></div>
+          <div class="response-bar" style="height:5%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:4%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:3%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:5%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:4%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:6%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:3%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:5%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:4%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:3%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:4%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:5%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:3%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:7%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:5%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:4%;background:#00d4aa"></div>
+          <div class="response-bar" style="height:3%;background:#00d4aa"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:16px;justify-content:center;margin-top:12px;font-size:10px;color:#556">
+        <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#00d4aa;margin-right:4px;vertical-align:middle"></span> Normal (< 5s)</span>
+        <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#f0c040;margin-right:4px;vertical-align:middle"></span> Slow (5-30s)</span>
+        <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#f04040;margin-right:4px;vertical-align:middle"></span> Cold Start (> 30s)</span>
+      </div>
+    </div>
+
+    <!-- Peak Hours Heatmap -->
+    <div class="peak-panel">
+      <div class="peak-title">Peak Usage Hours (Last 7 Days)</div>
+      <div class="peak-grid">
+        <div class="peak-hour-label">6am</div>
+        <div class="peak-cell pk0"></div><div class="peak-cell pk0"></div><div class="peak-cell pk0"></div><div class="peak-cell pk0"></div><div class="peak-cell pk0"></div><div class="peak-cell pk0"></div><div class="peak-cell pk0"></div>
+        <div class="peak-hour-label">8am</div>
+        <div class="peak-cell pk1"></div><div class="peak-cell pk2"></div><div class="peak-cell pk1"></div><div class="peak-cell pk3"></div><div class="peak-cell pk1"></div><div class="peak-cell pk0"></div><div class="peak-cell pk0"></div>
+        <div class="peak-hour-label">10am</div>
+        <div class="peak-cell pk3"></div><div class="peak-cell pk4"></div><div class="peak-cell pk3"></div><div class="peak-cell pk5"></div><div class="peak-cell pk3"></div><div class="peak-cell pk1"></div><div class="peak-cell pk0"></div>
+        <div class="peak-hour-label">12pm</div>
+        <div class="peak-cell pk4"></div><div class="peak-cell pk5"></div><div class="peak-cell pk4"></div><div class="peak-cell pk4"></div><div class="peak-cell pk3"></div><div class="peak-cell pk2"></div><div class="peak-cell pk1"></div>
+        <div class="peak-hour-label">2pm</div>
+        <div class="peak-cell pk5"></div><div class="peak-cell pk4"></div><div class="peak-cell pk5"></div><div class="peak-cell pk3"></div><div class="peak-cell pk4"></div><div class="peak-cell pk2"></div><div class="peak-cell pk1"></div>
+        <div class="peak-hour-label">4pm</div>
+        <div class="peak-cell pk3"></div><div class="peak-cell pk3"></div><div class="peak-cell pk4"></div><div class="peak-cell pk2"></div><div class="peak-cell pk3"></div><div class="peak-cell pk1"></div><div class="peak-cell pk0"></div>
+        <div class="peak-hour-label">6pm</div>
+        <div class="peak-cell pk2"></div><div class="peak-cell pk2"></div><div class="peak-cell pk3"></div><div class="peak-cell pk2"></div><div class="peak-cell pk1"></div><div class="peak-cell pk1"></div><div class="peak-cell pk0"></div>
+        <div class="peak-hour-label">8pm</div>
+        <div class="peak-cell pk1"></div><div class="peak-cell pk2"></div><div class="peak-cell pk1"></div><div class="peak-cell pk1"></div><div class="peak-cell pk1"></div><div class="peak-cell pk0"></div><div class="peak-cell pk0"></div>
+        <div class="peak-hour-label">10pm</div>
+        <div class="peak-cell pk0"></div><div class="peak-cell pk1"></div><div class="peak-cell pk0"></div><div class="peak-cell pk1"></div><div class="peak-cell pk0"></div><div class="peak-cell pk0"></div><div class="peak-cell pk0"></div>
+      </div>
+      <div class="peak-day-labels">
+        <div></div>
+        <div class="peak-day">Mon</div><div class="peak-day">Tue</div><div class="peak-day">Wed</div><div class="peak-day">Thu</div><div class="peak-day">Fri</div><div class="peak-day">Sat</div><div class="peak-day">Sun</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="mockup-badge">VISUAL MOCKUP — NOT LIVE DATA</div>
+
+</body>
+</html>

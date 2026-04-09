@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client Dashboard - Data Flow Diagram</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #080c15;
+    color: #c9d1d9;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    padding: 24px;
+    min-height: 100vh;
+  }
+
+  .page-header {
+    text-align: center;
+    margin-bottom: 40px;
+    padding: 28px 32px;
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+    border: 1px solid #312e81;
+    border-radius: 16px;
+    position: relative;
+  }
+  .page-header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #6366f1, #8b5cf6, #06b6d4, transparent);
+  }
+  .page-header h1 {
+    font-size: 24px;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin-bottom: 6px;
+  }
+  .page-header p {
+    font-size: 14px;
+    color: #64748b;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  /* Flow Section */
+  .flow-section {
+    max-width: 900px;
+    margin: 0 auto 40px;
+  }
+
+  .flow-tier {
+    position: relative;
+    margin-bottom: 12px;
+  }
+
+  .tier-label {
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .tier-badge {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+  }
+  .tb-sources { background: #1e3a5f; color: #60a5fa; border: 1px solid #2563eb44; }
+  .tb-collection { background: #3b1f5e; color: #c4b5fd; border: 1px solid #7c3aed44; }
+  .tb-storage { background: #1a3c34; color: #6ee7b7; border: 1px solid #05966944; }
+  .tb-app { background: #3b2f1a; color: #fcd34d; border: 1px solid #d9770644; }
+  .tb-delivery { background: #3b1a2a; color: #fda4af; border: 1px solid #e11d4844; }
+
+  .tier-grid {
+    display: grid;
+    gap: 10px;
+  }
+  .tier-3col { grid-template-columns: repeat(3, 1fr); }
+  .tier-4col { grid-template-columns: repeat(4, 1fr); }
+  .tier-2col { grid-template-columns: repeat(2, 1fr); }
+  .tier-1col { grid-template-columns: 1fr; max-width: 500px; margin: 0 auto; }
+
+  .source-card {
+    padding: 14px 16px;
+    border-radius: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+  .source-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+  }
+
+  /* Source Colors */
+  .sc-conversations {
+    background: #0c2d6b22;
+    border: 1px solid #2563eb33;
+  }
+  .sc-conversations::before { background: #3b82f6; }
+
+  .sc-sessions {
+    background: #1e3a5f22;
+    border: 1px solid #0ea5e933;
+  }
+  .sc-sessions::before { background: #06b6d4; }
+
+  .sc-canvas {
+    background: #312e8122;
+    border: 1px solid #6366f133;
+  }
+  .sc-canvas::before { background: #8b5cf6; }
+
+  .sc-music {
+    background: #581c8722;
+    border: 1px solid #9333ea33;
+  }
+  .sc-music::before { background: #a855f7; }
+
+  .sc-health {
+    background: #14532d22;
+    border: 1px solid #16a34a33;
+  }
+  .sc-health::before { background: #22c55e; }
+
+  .sc-config {
+    background: #431a0422;
+    border: 1px solid #ea580c33;
+  }
+  .sc-config::before { background: #f97316; }
+
+  .sc-registry {
+    background: #713f1222;
+    border: 1px solid #d97706 33;
+  }
+  .sc-registry::before { background: #eab308; }
+
+  .sc-docker {
+    background: #7f1d1d22;
+    border: 1px solid #dc262633;
+  }
+  .sc-docker::before { background: #ef4444; }
+
+  .sc-server {
+    background: #7f1d1d22;
+    border: 1px solid #e1195033;
+  }
+  .sc-server::before { background: #f43f5e; }
+
+  .sc-etl {
+    background: #3b1f5e33;
+    border: 1px solid #7c3aed44;
+  }
+
+  .sc-db {
+    background: #1a3c3433;
+    border: 1px solid #05966944;
+  }
+
+  .sc-flask {
+    background: #3b2f1a33;
+    border: 1px solid #d9770644;
+  }
+
+  .sc-browser {
+    background: #3b1a2a33;
+    border: 1px solid #e11d4844;
+  }
+
+  .sc-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2e8f0;
+    margin-bottom: 4px;
+  }
+  .sc-desc {
+    font-size: 11px;
+    color: #64748b;
+    line-height: 1.4;
+  }
+  .sc-path {
+    font-size: 9px;
+    color: #475569;
+    font-family: 'Courier New', monospace;
+    margin-top: 6px;
+    padding: 3px 6px;
+    background: #00000033;
+    border-radius: 4px;
+    display: inline-block;
+  }
+  .sc-format {
+    display: inline-block;
+    margin-top: 6px;
+    margin-left: 4px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 9px;
+    font-weight: 700;
+    background: #ffffff11;
+    color: #94a3b8;
+  }
+
+  /* Connector Arrows */
+  .connector {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 8px 0;
+    position: relative;
+  }
+  .connector-line {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .conn-pipe {
+    width: 2px;
+    height: 16px;
+    background: linear-gradient(to bottom, #4b556344, #4b5563);
+  }
+  .conn-arrow {
+    width: 0; height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 7px solid #4b5563;
+  }
+  .conn-label {
+    font-size: 9px;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    background: #080c15;
+    padding: 0 8px;
+  }
+
+  /* Wide connector with multiple arrows */
+  .wide-connector {
+    display: flex;
+    justify-content: space-around;
+    padding: 6px 40px;
+  }
+
+  /* Summary Section */
+  .summary {
+    max-width: 900px;
+    margin: 40px auto 0;
+    padding: 24px;
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 16px;
+  }
+  .summary h2 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .summary-item {
+    text-align: center;
+    padding: 14px;
+    background: #0a0f1a;
+    border-radius: 10px;
+    border: 1px solid #1e293b;
+  }
+  .summary-number {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .sn-blue { color: #60a5fa; }
+  .sn-purple { color: #a78bfa; }
+  .sn-green { color: #6ee7b7; }
+  .sn-cyan { color: #22d3ee; }
+  .sn-orange { color: #fbbf24; }
+  .sn-red { color: #fda4af; }
+  .summary-label {
+    font-size: 11px;
+    color: #64748b;
+  }
+
+  /* Insights Section */
+  .insights {
+    max-width: 900px;
+    margin: 24px auto 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .insight-card {
+    padding: 20px;
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+  }
+  .insight-card h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .insight-card ul {
+    list-style: none;
+    padding: 0;
+  }
+  .insight-card li {
+    font-size: 12px;
+    color: #94a3b8;
+    padding: 4px 0;
+    padding-left: 14px;
+    position: relative;
+    line-height: 1.5;
+  }
+  .insight-card li::before {
+    content: '>';
+    position: absolute;
+    left: 0;
+    color: #475569;
+    font-family: monospace;
+  }
+
+  .footer {
+    text-align: center;
+    margin-top: 40px;
+    color: #2d3748;
+    font-size: 11px;
+    padding: 16px;
+    border-top: 1px solid #1e293b;
+    max-width: 900px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Data Flow Architecture</h1>
+  <p>How data flows from client containers through the ETL collector into the admin dashboard. All 12 data sources are already being collected — no changes needed.</p>
+</div>
+
+<!-- TIER 1: Data Sources -->
+<div class="flow-section">
+
+  <div class="flow-tier">
+    <div class="tier-label">
+      <span class="tier-badge tb-sources">Tier 1 &mdash; Data Sources (per client)</span>
+    </div>
+    <div class="tier-grid tier-3col">
+      <div class="source-card sc-conversations">
+        <div class="sc-title">Conversation Transcripts</div>
+        <div class="sc-desc">Every voice exchange: user text, AI response, duration, tools, word count</div>
+        <span class="sc-path">/mnt/clients/*/openvoiceui/transcripts/</span>
+        <span class="sc-format">JSON</span>
+      </div>
+      <div class="source-card sc-sessions">
+        <div class="sc-title">OpenClaw Sessions</div>
+        <div class="sc-desc">Full conversation history, token usage, costs, model info, tool calls</div>
+        <span class="sc-path">/mnt/clients/*/openclaw/agents/*/sessions/</span>
+        <span class="sc-format">NDJSON</span>
+      </div>
+      <div class="source-card sc-canvas">
+        <div class="sc-title">Canvas Pages + Versions</div>
+        <div class="sc-desc">User-created HTML pages with automatic version history</div>
+        <span class="sc-path">/mnt/clients/*/openvoiceui/canvas-pages/</span>
+        <span class="sc-format">HTML</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow-tier" style="margin-top: 10px;">
+    <div class="tier-grid tier-3col">
+      <div class="source-card sc-music">
+        <div class="sc-title">Generated Music</div>
+        <div class="sc-desc">Suno tracks: title, artist, genre, energy, duration</div>
+        <span class="sc-path">/mnt/clients/*/openvoiceui/generated_music/</span>
+        <span class="sc-format">JSON + MP3</span>
+      </div>
+      <div class="source-card sc-health">
+        <div class="sc-title">Keep-Alive Logs</div>
+        <div class="sc-desc">Container health events, failure counts, recovery actions</div>
+        <span class="sc-path">/mnt/clients/*/openclaw/keep-alive-system/</span>
+        <span class="sc-format">LOG</span>
+      </div>
+      <div class="source-card sc-config">
+        <div class="sc-title">Config Audit Trail</div>
+        <div class="sc-desc">Every config change with before/after hashes and commands</div>
+        <span class="sc-path">/mnt/clients/*/openclaw/logs/config-audit.jsonl</span>
+        <span class="sc-format">NDJSON</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow-tier" style="margin-top: 10px;">
+    <div class="tier-grid tier-3col">
+      <div class="source-card sc-registry">
+        <div class="sc-title">User Registry</div>
+        <div class="sc-desc">All users: domain, port, clerk ID, dev status, containers</div>
+        <span class="sc-path">/mnt/system/base/registry.json</span>
+        <span class="sc-format">JSON</span>
+      </div>
+      <div class="source-card sc-docker">
+        <div class="sc-title">Docker Health</div>
+        <div class="sc-desc">Container status, uptime, health checks for all 7 containers</div>
+        <span class="sc-path">sg docker -c "docker ps"</span>
+        <span class="sc-format">CLI</span>
+      </div>
+      <div class="source-card sc-server">
+        <div class="sc-title">Server Stats + Gateway</div>
+        <div class="sc-desc">CPU, RAM, disk via psutil API; OpenClaw gateway health</div>
+        <span class="sc-path">localhost:PORT/api/server-stats</span>
+        <span class="sc-format">REST API</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connector: Sources → Collector -->
+  <div class="connector">
+    <div class="connector-line">
+      <div class="conn-pipe"></div>
+      <div class="conn-label">inotify (real-time) + scan (every 5 min)</div>
+      <div class="conn-pipe"></div>
+      <div class="conn-arrow"></div>
+    </div>
+  </div>
+
+  <!-- TIER 2: Collection Layer -->
+  <div class="flow-tier">
+    <div class="tier-label">
+      <span class="tier-badge tb-collection">Tier 2 &mdash; Collection Layer</span>
+    </div>
+    <div class="tier-grid tier-1col">
+      <div class="source-card sc-etl" style="text-align: center;">
+        <div class="sc-title">ETL Collector (Python)</div>
+        <div class="sc-desc">
+          Idempotent scanner &mdash; reads all client directories, parses JSON/NDJSON/HTML metadata,<br>
+          tracks last-processed position, only inserts new records.
+          <br><br>
+          Runs as background thread in Flask app. Also triggered by inotify watcher for near-instant detection.
+          <br><br>
+          <strong>Read-only</strong> &mdash; never writes to client directories.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connector: Collector → DB -->
+  <div class="connector">
+    <div class="connector-line">
+      <div class="conn-pipe"></div>
+      <div class="conn-label">insert / upsert (idempotent)</div>
+      <div class="conn-pipe"></div>
+      <div class="conn-arrow"></div>
+    </div>
+  </div>
+
+  <!-- TIER 3: Storage -->
+  <div class="flow-tier">
+    <div class="tier-label">
+      <span class="tier-badge tb-storage">Tier 3 &mdash; Central Storage</span>
+    </div>
+    <div class="tier-grid tier-1col">
+      <div class="source-card sc-db" style="text-align: center;">
+        <div class="sc-title">dashboard.db (SQLite + FTS5)</div>
+        <div class="sc-desc">
+          7 tables: conversations (+ FTS5 search), sessions, canvas_pages, music_tracks, tool_usage, alerts, daily_stats
+          <br><br>
+          WAL mode for concurrent reads. ~1MB/day growth at current usage.
+          <br>
+          Full-text search across ALL conversations from ALL clients.
+        </div>
+        <span class="sc-path">/mnt/system/dashboard/data/dashboard.db</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connector: DB → App -->
+  <div class="connector">
+    <div class="connector-line">
+      <div class="conn-pipe"></div>
+      <div class="conn-label">query + SSE broadcast</div>
+      <div class="conn-pipe"></div>
+      <div class="conn-arrow"></div>
+    </div>
+  </div>
+
+  <!-- TIER 4: Application -->
+  <div class="flow-tier">
+    <div class="tier-label">
+      <span class="tier-badge tb-app">Tier 4 &mdash; Application</span>
+    </div>
+    <div class="tier-grid tier-1col">
+      <div class="source-card sc-flask" style="text-align: center;">
+        <div class="sc-title">Flask App (port 5100)</div>
+        <div class="sc-desc">
+          Jinja2 server-rendered templates + HTMX partial updates + Alpine.js interactions + Chart.js graphs
+          <br><br>
+          Blueprints: overview, clients, conversations, canvas, music, sessions, system, api
+          <br>
+          SSE event stream for real-time activity feed
+        </div>
+        <span class="sc-path">/mnt/system/dashboard/app/</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connector: App → Browser -->
+  <div class="connector">
+    <div class="connector-line">
+      <div class="conn-pipe"></div>
+      <div class="conn-label">nginx proxy + Clerk JWT auth</div>
+      <div class="conn-pipe"></div>
+      <div class="conn-arrow"></div>
+    </div>
+  </div>
+
+  <!-- TIER 5: Delivery -->
+  <div class="flow-tier">
+    <div class="tier-label">
+      <span class="tier-badge tb-delivery">Tier 5 &mdash; Delivery</span>
+    </div>
+    <div class="tier-grid tier-1col">
+      <div class="source-card sc-browser" style="text-align: center;">
+        <div class="sc-title">admin.jam-bot.com</div>
+        <div class="sc-desc">
+          Admin-only dashboard. Clerk JWT authentication &mdash; Mike's user ID only.
+          <br>
+          Real-time SSE updates. No build step. Dark theme.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Summary Stats -->
+<div class="summary">
+  <h2>What The Dashboard Monitors</h2>
+  <div class="summary-grid">
+    <div class="summary-item">
+      <div class="summary-number sn-blue">312+</div>
+      <div class="summary-label">Conversations indexed</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-number sn-purple">11</div>
+      <div class="summary-label">Canvas pages tracked</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-number sn-green">6</div>
+      <div class="summary-label">Music tracks cataloged</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-number sn-cyan">7</div>
+      <div class="summary-label">Containers monitored</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-number sn-orange">1.76M</div>
+      <div class="summary-label">Tokens tracked</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-number sn-red">3</div>
+      <div class="summary-label">Clients managed</div>
+    </div>
+  </div>
+</div>
+
+<!-- Insights -->
+<div class="insights">
+  <div class="insight-card">
+    <h3>What You Can See</h3>
+    <ul>
+      <li>Every conversation in real-time as clients talk to their agents</li>
+      <li>What canvas pages clients create, how often they modify them</li>
+      <li>What music they generate, genres, energy levels</li>
+      <li>Which tools are most popular (canvas-page, suno-music, search)</li>
+      <li>Response time trends — catch slowdowns before clients notice</li>
+      <li>Token costs per client — understand resource consumption</li>
+      <li>Full-text search across ALL conversations from ALL clients</li>
+    </ul>
+  </div>
+  <div class="insight-card">
+    <h3>What You Can Do</h3>
+    <ul>
+      <li>Spot clients who are stuck or confused (repeated short messages)</li>
+      <li>Identify popular features to prioritize development</li>
+      <li>Detect system issues before clients report them</li>
+      <li>Restart containers directly from the dashboard</li>
+      <li>View container logs without SSH</li>
+      <li>Track which skills and tools each client actually uses</li>
+      <li>Understand peak usage hours for maintenance windows</li>
+    </ul>
+  </div>
+</div>
+
+<div class="footer">
+  Client Overview Dashboard &mdash; Data Flow Architecture &mdash; All data sources already being collected. Zero changes to client containers needed.
+</div>
+
+</body>
+</html>

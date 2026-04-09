@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            padding: 15px 15px 0 15px;
+            color: #e2e8f0;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .header-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .header-btn.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .header-btn.secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .stat-card .label {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .stat-card .trend {
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .stat-card .trend.up {
+            color: #4ade80;
+        }
+
+        .stat-card .trend.down {
+            color: #f87171;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card h2 {
+            font-size: 1.1rem;
+            margin-bottom: 16px;
+            color: #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card h2 .badge {
+            padding: 4px 12px;
+            background: rgba(102, 126, 234, 0.2);
+            color: #a5b4fc;
+            border-radius: 20px;
+            font-size: 0.75rem;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .activity-icon.success {
+            background: rgba(74, 222, 128, 0.15);
+            color: #4ade80;
+        }
+
+        .activity-icon.warning {
+            background: rgba(251, 191, 36, 0.15);
+            color: #fbbf24;
+        }
+
+        .activity-icon.info {
+            background: rgba(102, 126, 234, 0.15);
+            color: #667eea;
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-title {
+            font-size: 0.9rem;
+            color: #e2e8f0;
+            margin-bottom: 2px;
+        }
+
+        .activity-time {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .metric-label {
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        .metric-value {
+            font-size: 0.85rem;
+            color: #e2e8f0;
+            font-weight: 500;
+        }
+
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+        }
+
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .action-btn {
+            padding: 10px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: #e2e8f0;
+            background: rgba(255, 255, 255, 0.03);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .action-btn:hover {
+            background: rgba(102, 126, 234, 0.15);
+            border-color: rgba(102, 126, 234, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .action-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: transparent;
+        }
+
+        .team-member {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+        }
+
+        .member-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: white;
+        }
+
+        .member-info {
+            flex: 1;
+        }
+
+        .member-name {
+            font-size: 0.85rem;
+            color: #e2e8f0;
+        }
+
+        .member-role {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        .member-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .member-status.online {
+            background: #4ade80;
+            box-shadow: 0 0 8px rgba(74, 222, 128, 0.5);
+        }
+
+        .member-status.away {
+            background: #fbbf24;
+        }
+
+        .member-status.offline {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Dashboard</h1>
+            <div class="header-actions">
+                <button class="header-btn secondary" onclick="window.parent.postMessage({type:'canvas-action', action:'navigate', page:'canvas-menu'}, '*')">Menu</button>
+                <button class="header-btn primary" onclick="window.parent.postMessage({type:'canvas-action', action:'speak', text:'Generate a report'}, '*')">Generate Report</button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="label">Total Revenue</div>
+                <div class="value">$48,294</div>
+                <div class="trend up">↑ 12.5% from last month</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Active Users</div>
+                <div class="value">2,847</div>
+                <div class="trend up">↑ 8.2% from last month</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Conversion Rate</div>
+                <div class="value">3.24%</div>
+                <div class="trend down">↓ 0.4% from last month</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Tasks Completed</div>
+                <div class="value">1,247</div>
+                <div class="trend up">↑ 23.1% from last month</div>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="card">
+                <h2>
+                    Recent Activity
+                    <span class="badge">Live</span>
+                </h2>
+                <div class="activity-item">
+                    <div class="activity-icon success">✓</div>
+                    <div class="activity-content">
+                        <div class="activity-title">New order #2847 received</div>
+                        <div class="activity-time">2 minutes ago</div>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon info">⚡</div>
+                    <div class="activity-content">
+                        <div class="activity-title">System update completed</div>
+                        <div class="activity-time">15 minutes ago</div>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon warning">⚠</div>
+                    <div class="activity-content">
+                        <div class="activity-title">High memory usage detected</div>
+                        <div class="activity-time">32 minutes ago</div>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon success">✓</div>
+                    <div class="activity-content">
+                        <div class="activity-title">Payment processed successfully</div>
+                        <div class="activity-time">1 hour ago</div>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon info">➕</div>
+                    <div class="activity-content">
+                        <div class="activity-title">New user registered</div>
+                        <div class="activity-time">2 hours ago</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Performance</h2>
+                <div style="margin-bottom: 16px;">
+                    <div class="metric-row">
+                        <span class="metric-label">Overall Progress</span>
+                        <span class="metric-value">78%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 78%;"></div>
+                    </div>
+                </div>
+                <div style="margin-bottom: 16px;">
+                    <div class="metric-row">
+                        <span class="metric-label">Server Load</span>
+                        <span class="metric-value">45%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 45%;"></div>
+                    </div>
+                </div>
+                <div style="margin-bottom: 16px;">
+                    <div class="metric-row">
+                        <span class="metric-label">Storage Used</span>
+                        <span class="metric-value">62%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 62%;"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="metric-row">
+                        <span class="metric-label">Bandwidth</span>
+                        <span class="metric-value">34%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 34%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-grid">
+            <div class="card">
+                <h2>Quick Actions</h2>
+                <div class="quick-actions">
+                    <button class="action-btn active" onclick="window.parent.postMessage({type:'canvas-action', action:'speak', text:'Create new project'}, '*')">New Project</button>
+                    <button class="action-btn" onclick="window.parent.postMessage({type:'canvas-action', action:'speak', text:'Invite team member'}, '*')">Invite Member</button>
+                    <button class="action-btn" onclick="window.parent.postMessage({type:'canvas-action', action:'speak', text:'View analytics'}, '*')">Analytics</button>
+                    <button class="action-btn" onclick="window.parent.postMessage({type:'canvas-action', action:'speak', text:'Open settings'}, '*')">Settings</button>
+                    <button class="action-btn" onclick="window.parent.postMessage({type:'canvas-action', action:'speak', text:'Export data'}, '*')">Export Data</button>
+                    <button class="action-btn" onclick="window.parent.postMessage({type:'canvas-action', action:'speak', text:'Run diagnostics'}, '*')">Diagnostics</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Team Online</h2>
+                <div class="team-member">
+                    <div class="member-avatar">JD</div>
+                    <div class="member-info">
+                        <div class="member-name">Jane Doe</div>
+                        <div class="member-role">Product Manager</div>
+                    </div>
+                    <div class="member-status online"></div>
+                </div>
+                <div class="team-member">
+                    <div class="member-avatar" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">AS</div>
+                    <div class="member-info">
+                        <div class="member-name">Alex Smith</div>
+                        <div class="member-role">Developer</div>
+                    </div>
+                    <div class="member-status online"></div>
+                </div>
+                <div class="team-member">
+                    <div class="member-avatar" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">MJ</div>
+                    <div class="member-info">
+                        <div class="member-name">Maria Johnson</div>
+                        <div class="member-role">Designer</div>
+                    </div>
+                    <div class="member-status away"></div>
+                </div>
+                <div class="team-member">
+                    <div class="member-avatar" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);">TC</div>
+                    <div class="member-info">
+                        <div class="member-name">Tom Chen</div>
+                        <div class="member-role">DevOps</div>
+                    </div>
+                    <div class="member-status offline"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

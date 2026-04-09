@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Plan — Navigation Index</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0a0e17;
+    color: #c8d6e5;
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .hero {
+    text-align: center;
+    margin-bottom: 48px;
+    padding: 40px 20px;
+    background: linear-gradient(135deg, #0d1220 0%, #111827 50%, #0d1220 100%);
+    border: 1px solid #1a2236;
+    border-radius: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at 30% 50%, rgba(0,212,170,0.03) 0%, transparent 50%),
+                radial-gradient(circle at 70% 50%, rgba(99,102,241,0.03) 0%, transparent 50%);
+  }
+  .hero h1 {
+    font-size: 32px;
+    color: #fff;
+    font-weight: 700;
+    margin-bottom: 8px;
+    position: relative;
+  }
+  .hero .accent {
+    color: #00d4aa;
+  }
+  .hero p {
+    font-size: 15px;
+    color: #667;
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.6;
+    position: relative;
+  }
+  .hero-stats {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    margin-top: 24px;
+    position: relative;
+  }
+  .hero-stat {
+    text-align: center;
+  }
+  .hero-stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: #00d4aa;
+  }
+  .hero-stat-label {
+    font-size: 11px;
+    color: #556;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Section */
+  .section {
+    margin-bottom: 36px;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .section-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+  .section-title {
+    font-size: 18px;
+    color: #fff;
+    font-weight: 600;
+  }
+  .section-desc {
+    font-size: 12px;
+    color: #556;
+    margin-left: 42px;
+    margin-bottom: 16px;
+  }
+
+  /* Card Grid */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 12px;
+  }
+  .card {
+    background: #111827;
+    border: 1px solid #1a2236;
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .card:hover {
+    border-color: #2a3a56;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+  .card::after {
+    content: 'View →';
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    font-size: 11px;
+    color: #445;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .card:hover::after { opacity: 1; }
+
+  .card-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+  }
+  .badge-arch { background: #0d2818; color: #00d4aa; }
+  .badge-design { background: #1a0a2e; color: #a855f7; }
+  .badge-feature { background: #0a1a2e; color: #4ca8ff; }
+  .badge-docs { background: #2d2d1a; color: #f0c040; }
+
+  .card-title {
+    font-size: 15px;
+    color: #fff;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .card-desc {
+    font-size: 12px;
+    color: #667;
+    line-height: 1.5;
+  }
+  .card-tags {
+    display: flex;
+    gap: 6px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .tag {
+    padding: 2px 8px;
+    background: #0d1220;
+    border-radius: 8px;
+    font-size: 10px;
+    color: #556;
+  }
+
+  /* Colored left border for categories */
+  .card.arch { border-left: 3px solid #00d4aa; }
+  .card.design { border-left: 3px solid #a855f7; }
+  .card.feature { border-left: 3px solid #4ca8ff; }
+
+  /* Document List */
+  .doc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .doc-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #111827;
+    border: 1px solid #1a2236;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+  .doc-item:hover { border-color: #2a3a56; }
+  .doc-icon {
+    width: 28px; height: 28px;
+    background: #0d1220;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: #f0c040;
+    flex-shrink: 0;
+  }
+  .doc-info { flex: 1; }
+  .doc-name {
+    font-size: 13px;
+    color: #fff;
+    font-weight: 500;
+  }
+  .doc-summary {
+    font-size: 11px;
+    color: #556;
+    margin-top: 2px;
+  }
+  .doc-path {
+    font-size: 10px;
+    color: #334;
+    font-family: 'SF Mono', monospace;
+  }
+
+  /* Status Legend */
+  .status-bar {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    padding: 16px;
+    background: #0d1220;
+    border: 1px solid #1a2236;
+    border-radius: 10px;
+    margin-bottom: 36px;
+    font-size: 12px;
+  }
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+  .status-dot.done { background: #00d4aa; }
+  .status-dot.review { background: #f0c040; }
+  .status-dot.pending { background: #445; }
+
+  /* Stack Info */
+  .stack-row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin-top: 24px;
+  }
+  .stack-item {
+    text-align: center;
+    padding: 12px 8px;
+    background: #0d1220;
+    border: 1px solid #1a2236;
+    border-radius: 8px;
+  }
+  .stack-name {
+    font-size: 12px;
+    color: #fff;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .stack-role {
+    font-size: 10px;
+    color: #556;
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 24px;
+    font-size: 11px;
+    color: #334;
+    border-top: 1px solid #1a2236;
+    margin-top: 40px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>JamBot <span class="accent">Admin Dashboard</span></h1>
+    <p>Planning hub for the client overview dashboard. Browse architecture diagrams, visual mockups, feature views, and planning documents.</p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-value">10</div>
+        <div class="hero-stat-label">Canvas Pages</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-value">8</div>
+        <div class="hero-stat-label">Plan Documents</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-value">3</div>
+        <div class="hero-stat-label">Design Options</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-value">12</div>
+        <div class="hero-stat-label">Data Sources</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status -->
+  <div class="status-bar">
+    <div class="status-item"><span class="status-dot done"></span> Created</div>
+    <div class="status-item"><span class="status-dot review"></span> Awaiting Review</div>
+    <div class="status-item"><span class="status-dot pending"></span> Not Started (Development)</div>
+    <div class="status-item" style="color:#667">Current Phase: <strong style="color:#f0c040">Planning & Mockups</strong></div>
+  </div>
+
+  <!-- Architecture & Data Flow -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon" style="background:#0d2818;color:#00d4aa">&#9670;</div>
+      <span class="section-title">Architecture & Data Flow</span>
+    </div>
+    <div class="section-desc">System architecture, data sources, and how everything connects.</div>
+    <div class="card-grid">
+      <div class="card arch" onclick="window.parent.postMessage({type:'canvas-action',action:'navigate',page:'dashboard-plan-architecture'},'*')">
+        <span class="card-badge badge-arch">Architecture</span>
+        <div class="card-title">System Architecture</div>
+        <div class="card-desc">SVG-based architecture diagram showing data flow from 12 sources through ETL collector to Flask dashboard. Includes tech stack decisions and implementation roadmap.</div>
+        <div class="card-tags"><span class="tag">Flask</span><span class="tag">SQLite</span><span class="tag">ETL</span><span class="tag">SSE</span></div>
+      </div>
+      <div class="card arch" onclick="window.parent.postMessage({type:'canvas-action',action:'navigate',page:'dashboard-data-flow'},'*')">
+        <span class="card-badge badge-arch">Data Flow</span>
+        <div class="card-title">Data Flow Infographic</div>
+        <div class="card-desc">5-tier visual showing: Data Sources → Collection Layer → Central Storage → Application → Delivery. Color-coded connectors with all 12 data source cards.</div>
+        <div class="card-tags"><span class="tag">Transcripts</span><span class="tag">Sessions</span><span class="tag">Canvas</span><span class="tag">Music</span></div>
+      </div>
+      <div class="card arch" onclick="window.parent.postMessage({type:'canvas-action',action:'navigate',page:'dashboard-plan-schema'},'*')">
+        <span class="card-badge badge-arch">Database</span>
+        <div class="card-title">Database Schema Diagram</div>
+        <div class="card-desc">Complete ERD showing all dashboard tables, relationships, and data types. Covers conversations, sessions, canvas, music, costs, limits, alerts, and rollup tables.</div>
+        <div class="card-tags"><span class="tag">SQLite</span><span class="tag">FTS5</span><span class="tag">15 tables</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Design Options -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon" style="background:#1a0a2e;color:#a855f7">&#9733;</div>
+      <span class="section-title">Design Options (Pick a Style)</span>
+    </div>
+    <div class="section-desc">Three distinct visual approaches. Review each and decide which direction to go.</div>
+    <div class="card-grid">
+      <div class="card design" onclick="window.parent.postMessage({type:'canvas-action',action:'navigate',page:'dashboard-mockup-option-a'},'*')">
+        <span class="card-badge badge-design">Option A</span>
+        <div class="card-title">Minimal Dark</div>
+        <div class="card-desc">GitHub-style clean design. Left sidebar navigation, client cards grid, live activity feed. Professional and understated. Good for data density without visual noise.</div>
+        <div class="card-tags"><span class="tag">Clean</span><span class="tag">Sidebar</span><span class="tag">Cards</span></div>
+      </div>
+      <div class="card design" onclick="window.parent.postMessage({type:'canvas-action',action:'navigate',page:'dashboard-mockup-option-b'},'*')">
+        <span class="card-badge badge-design">Option B</span>
+        <div class="card-title">Command Center</div>
+        <div class="card-desc">NASA mission control aesthetic. Monospace font, neon green/cyan accents, 6-panel grid layout. Maximum data density with real-time log viewer and bar charts.</div>
+        <div class="card-tags"><span class="tag">Monospace</span><span class="tag">Neon</span><span class="tag">Dense</span></div>
+      </div>
+      <div class="card design" onclick="window.parent.postMessage({type:'canvas-action',action:'navigate',page:'dashboard-mockup-option-c'},'*')">
+        <span class="card-badge badge-design">Option C</span>
+        <div class="card-title">Modern Cards</div>
+        <div class="card-desc">Glassmorphism with backdrop-filter blur, gradient accents, spacious layout. Contemporary SaaS admin style with hover effects and tool tags.</div>
+        <div class="card-tags"><span class="tag">Glassmorphism</span><span class="tag">Gradients</span><span class="tag">Modern</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feature Views -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon" style="background:#0a1a2e;color:#4ca8ff">&#9881;</div>
+      <span class="section-title">Feature View Mockups</span>
+    </div>
+    <div class="section-desc">Individual dashboard pages showing specific functionality.</div>
+    <div class="card-grid">
+      <div class="card feature" onclick="window.parent.postMessage({type:'canvas-action',action:'navigate',page:'dashboard-mockup-client-detail'},'*')">
+        <span class="card-badge badge-feature">Client Detail</span>
+        <div class="card-title">Client Detail View</div>
+        <div class="card-desc">Deep-dive per client: tabbed interface with overview, conversations, canvas, music, sessions, costs, and limits. Shows brad's data with over-limit Suno warning.</div>
+        <div class="card-tags"><span class="tag">Tabs</span><span class="tag">Progress bars</span><span class="tag">Cost breakdown</span></div>
+      </div>
+      <div class="card feature" onclick="window.parent.postMessage({type:'canvas-action',action:'navigate',page:'dashboard-mockup-conversations'},'*')">
+        <span class="card-badge badge-feature">Conversations</span>
+        <div class="card-title">Conversation Browser</div>
+        <div class="card-desc">Full-text search across all client conversations. Filter by user, date, tools used. Shows user message, AI response snippet, duration, cost per exchange.</div>
+        <div class="card-tags"><span class="tag">FTS5 Search</span><span class="tag">Filters</span><span class="tag">Pagination</span></div>
+      </div>
+      <div class="card feature" onclick="window.parent.postMessage({type:'canvas-action',action:'navigate',page:'dashboard-cost-tracking'},'*')">
+        <span class="card-badge badge-feature">Cost Tracking</span>
+        <div class="card-title">Cost Tracking System</div>
+        <div class="card-desc">Per-service cost cards (LLM, Groq, Suno, Vision). Monthly overview table with per-user cost breakdown. Token efficiency metrics. Tier pricing cards.</div>
+        <div class="card-tags"><span class="tag">Per-service</span><span class="tag">Tiers</span><span class="tag">Limits</span></div>
+      </div>
+      <div class="card feature" onclick="window.parent.postMessage({type:'canvas-action',action:'navigate',page:'dashboard-mockup-system-health'},'*')">
+        <span class="card-badge badge-feature">System Health</span>
+        <div class="card-title">System Health Monitor</div>
+        <div class="card-desc">CPU/RAM/Disk gauges, Docker container grid with actions, log viewer, keep-alive timeline, 30-day uptime bars, process table, network topology diagram.</div>
+        <div class="card-tags"><span class="tag">Gauges</span><span class="tag">Containers</span><span class="tag">Logs</span><span class="tag">Uptime</span></div>
+      </div>
+      <div class="card feature" onclick="window.parent.postMessage({type:'canvas-action',action:'navigate',page:'dashboard-mockup-music-library'},'*')">
+        <span class="card-badge badge-feature">Music Library</span>
+        <div class="card-title">Music Library</div>
+        <div class="card-desc">All generated tracks with playback. Suno credit tracking, genre distribution chart, generation timeline per user. Now-playing bar with transport controls.</div>
+        <div class="card-tags"><span class="tag">Playback</span><span class="tag">Suno credits</span><span class="tag">Genre charts</span></div>
+      </div>
+      <div class="card feature" onclick="window.parent.postMessage({type:'canvas-action',action:'navigate',page:'dashboard-mockup-alerts'},'*')">
+        <span class="card-badge badge-feature">Alerts</span>
+        <div class="card-title">Alerts & Notifications</div>
+        <div class="card-desc">Alert feed with severity levels, acknowledge controls, configurable thresholds. Shows slow responses, container issues, limit warnings, cost alerts.</div>
+        <div class="card-tags"><span class="tag">Critical/Warning/Info</span><span class="tag">Rules</span><span class="tag">Ack</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Planning Documents -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon" style="background:#2d2d1a;color:#f0c040">&#9998;</div>
+      <span class="section-title">Planning Documents</span>
+    </div>
+    <div class="section-desc">Detailed design documents in <code style="color:#667;background:#0d1220;padding:2px 6px;border-radius:4px">Client-Overview-Dashboard-plan/</code></div>
+    <div class="doc-list">
+      <div class="doc-item">
+        <div class="doc-icon">&#9670;</div>
+        <div class="doc-info">
+          <div class="doc-name">architecture.md</div>
+          <div class="doc-summary">System architecture, standalone Flask on host, ETL collector, SQLite + FTS5, key decisions with rationale</div>
+        </div>
+      </div>
+      <div class="doc-item">
+        <div class="doc-icon">&#9672;</div>
+        <div class="doc-info">
+          <div class="doc-name">data-sources.md</div>
+          <div class="doc-summary">Complete inventory of all 12 data sources — file paths, formats, schemas, what can be derived</div>
+        </div>
+      </div>
+      <div class="doc-item">
+        <div class="doc-icon">&#9635;</div>
+        <div class="doc-info">
+          <div class="doc-name">dashboard-views.md</div>
+          <div class="doc-summary">ASCII mockups of every view: overview, client detail, conversations, canvas gallery, system health, alerts</div>
+        </div>
+      </div>
+      <div class="doc-item">
+        <div class="doc-icon">&#9654;</div>
+        <div class="doc-info">
+          <div class="doc-name">implementation-phases.md</div>
+          <div class="doc-summary">5-phase rollout: Foundation → Dashboard UI → Real-time + Alerts → Search + Analytics → Deployment</div>
+        </div>
+      </div>
+      <div class="doc-item">
+        <div class="doc-icon">$</div>
+        <div class="doc-info">
+          <div class="doc-name">cost-tracking.md</div>
+          <div class="doc-summary">Per-service cost tracking design: LLM, TTS, Suno, Vision. DB schema for usage_costs, daily_costs, monthly_costs</div>
+        </div>
+      </div>
+      <div class="doc-item">
+        <div class="doc-icon">&#9878;</div>
+        <div class="doc-info">
+          <div class="doc-name">pricing-analysis.md</div>
+          <div class="doc-summary">Real usage data analysis (2.5 days). Tier recommendations: Free/Starter/Pro/Developer. Break-even analysis</div>
+        </div>
+      </div>
+      <div class="doc-item">
+        <div class="doc-icon">&#9888;</div>
+        <div class="doc-info">
+          <div class="doc-name">limits-quotas.md</div>
+          <div class="doc-summary">Three-phase enforcement system: Monitor → API → Self-service. Grace periods, admin overrides, DB schema</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tech Stack -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon" style="background:#111827;color:#c8d6e5">&#9881;</div>
+      <span class="section-title">Proposed Tech Stack</span>
+    </div>
+    <div class="stack-row">
+      <div class="stack-item">
+        <div class="stack-name">Flask</div>
+        <div class="stack-role">Backend</div>
+      </div>
+      <div class="stack-item">
+        <div class="stack-name">Jinja2</div>
+        <div class="stack-role">Templates</div>
+      </div>
+      <div class="stack-item">
+        <div class="stack-name">HTMX</div>
+        <div class="stack-role">Live Updates</div>
+      </div>
+      <div class="stack-item">
+        <div class="stack-name">Alpine.js</div>
+        <div class="stack-role">Interactivity</div>
+      </div>
+      <div class="stack-item">
+        <div class="stack-name">Chart.js</div>
+        <div class="stack-role">Graphs</div>
+      </div>
+      <div class="stack-item">
+        <div class="stack-name">SQLite</div>
+        <div class="stack-role">Database</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    JamBot Admin Dashboard — Planning Phase<br>
+    All pages are visual mockups with placeholder data. No implementation has started.
+  </div>
+
+</div>
+
+</body>
+</html>

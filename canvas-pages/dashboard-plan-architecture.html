@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client Overview Dashboard - Architecture Plan</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0e17;
+    color: #e2e8f0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    padding: 24px;
+    min-height: 100vh;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 40px;
+    padding: 32px;
+    background: linear-gradient(135deg, #1a1f35 0%, #0d1321 100%);
+    border: 1px solid #2d3748;
+    border-radius: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #6366f1, #8b5cf6, #a78bfa);
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #a78bfa, #6366f1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .header p {
+    color: #94a3b8;
+    font-size: 15px;
+    max-width: 700px;
+    margin: 0 auto;
+    line-height: 1.5;
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 12px;
+  }
+  .badge-plan { background: #312e81; color: #a78bfa; }
+
+  /* Architecture Diagram */
+  .arch-diagram {
+    margin: 32px 0;
+    padding: 32px;
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 16px;
+  }
+  .arch-diagram h2 {
+    font-size: 20px;
+    margin-bottom: 24px;
+    color: #f1f5f9;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .arch-diagram h2 span { font-size: 24px; }
+
+  .diagram-container {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .diagram-row {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .diagram-box {
+    padding: 16px 20px;
+    border-radius: 12px;
+    text-align: center;
+    min-width: 160px;
+    position: relative;
+  }
+  .diagram-box .label { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .diagram-box .sublabel { font-size: 11px; opacity: 0.7; }
+
+  .box-source {
+    background: #1e3a5f;
+    border: 1px solid #2563eb;
+    color: #93c5fd;
+  }
+  .box-etl {
+    background: #3b1f5e;
+    border: 1px solid #7c3aed;
+    color: #c4b5fd;
+  }
+  .box-store {
+    background: #1a3c34;
+    border: 1px solid #059669;
+    color: #6ee7b7;
+  }
+  .box-app {
+    background: #3b2f1a;
+    border: 1px solid #d97706;
+    color: #fcd34d;
+  }
+  .box-ui {
+    background: #3b1a2a;
+    border: 1px solid #e11d48;
+    color: #fda4af;
+  }
+
+  .arrow-down {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .arrow-down .arrow-line {
+    width: 2px;
+    height: 20px;
+    background: #4b5563;
+  }
+  .arrow-down .arrow-head {
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 8px solid #4b5563;
+  }
+  .arrow-label {
+    font-size: 10px;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Tech Stack */
+  .tech-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin: 32px 0;
+  }
+  .tech-card {
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .tech-card h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tech-card ul {
+    list-style: none;
+    padding: 0;
+  }
+  .tech-card li {
+    padding: 6px 0;
+    border-bottom: 1px solid #1e293b;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .tech-card li:last-child { border-bottom: none; }
+  .tech-card li .tech-name { color: #e2e8f0; }
+  .tech-card li .tech-why { color: #6b7280; font-size: 11px; }
+
+  /* Data Sources */
+  .data-sources {
+    margin: 32px 0;
+    padding: 32px;
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 16px;
+  }
+  .data-sources h2 {
+    font-size: 20px;
+    margin-bottom: 20px;
+    color: #f1f5f9;
+  }
+  .source-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+  .source-item {
+    padding: 14px 16px;
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    border-left: 3px solid;
+    transition: transform 0.15s ease;
+  }
+  .source-item:hover { transform: translateY(-2px); }
+  .source-item .source-name {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .source-item .source-desc {
+    font-size: 11px;
+    color: #6b7280;
+    line-height: 1.4;
+  }
+  .source-item .source-format {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    background: #1e293b;
+    color: #94a3b8;
+  }
+  .s-blue { border-left-color: #3b82f6; }
+  .s-purple { border-left-color: #8b5cf6; }
+  .s-green { border-left-color: #10b981; }
+  .s-orange { border-left-color: #f59e0b; }
+  .s-red { border-left-color: #ef4444; }
+  .s-cyan { border-left-color: #06b6d4; }
+
+  /* Phase Timeline */
+  .phases {
+    margin: 32px 0;
+    padding: 32px;
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 16px;
+  }
+  .phases h2 { font-size: 20px; margin-bottom: 24px; color: #f1f5f9; }
+  .phase-list { position: relative; padding-left: 32px; }
+  .phase-list::before {
+    content: '';
+    position: absolute;
+    left: 12px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, #6366f1, #8b5cf6, #a78bfa, #c4b5fd, #e9d5ff);
+  }
+  .phase-item {
+    position: relative;
+    margin-bottom: 24px;
+    padding: 16px 20px;
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+  }
+  .phase-item::before {
+    content: '';
+    position: absolute;
+    left: -26px;
+    top: 20px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #6366f1;
+    border: 2px solid #0a0e17;
+  }
+  .phase-item h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #a78bfa;
+    margin-bottom: 6px;
+  }
+  .phase-item p {
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.5;
+  }
+
+  /* Key Decisions */
+  .decisions {
+    margin: 32px 0;
+    padding: 32px;
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 16px;
+  }
+  .decisions h2 { font-size: 20px; margin-bottom: 20px; color: #f1f5f9; }
+  .decision-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .decision-table th {
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #6b7280;
+    border-bottom: 1px solid #1e293b;
+  }
+  .decision-table td {
+    padding: 12px 14px;
+    font-size: 13px;
+    border-bottom: 1px solid #0f172a;
+  }
+  .decision-table tr:hover td { background: #0f172a; }
+  .decision-table .choice {
+    color: #a78bfa;
+    font-weight: 600;
+  }
+  .decision-table .reason { color: #94a3b8; }
+
+  /* Resource Impact */
+  .resources {
+    margin: 32px 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+  }
+  .resource-card {
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .resource-card .metric {
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #6ee7b7, #10b981);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 4px;
+  }
+  .resource-card .metric-label {
+    font-size: 12px;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .resource-card .metric-detail {
+    font-size: 11px;
+    color: #4b5563;
+    margin-top: 4px;
+  }
+
+  .footer {
+    text-align: center;
+    margin-top: 40px;
+    padding: 20px;
+    color: #4b5563;
+    font-size: 12px;
+    border-top: 1px solid #1e293b;
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1>Client Overview Dashboard</h1>
+  <p>A self-hosted admin command center for monitoring all JamBot client activity, conversations, content creation, and system health in real-time.</p>
+  <span class="badge badge-plan">Planning Phase</span>
+</div>
+
+<!-- Architecture Diagram -->
+<div class="arch-diagram">
+  <h2><span>&#x1f3d7;</span> System Architecture</h2>
+  <div class="diagram-container">
+    <!-- Data Sources Row -->
+    <div class="diagram-row">
+      <div class="diagram-box box-source">
+        <div class="label">Transcripts</div>
+        <div class="sublabel">JSON per exchange</div>
+      </div>
+      <div class="diagram-box box-source">
+        <div class="label">Sessions</div>
+        <div class="sublabel">NDJSON history</div>
+      </div>
+      <div class="diagram-box box-source">
+        <div class="label">Canvas Pages</div>
+        <div class="sublabel">HTML + versions</div>
+      </div>
+      <div class="diagram-box box-source">
+        <div class="label">Music</div>
+        <div class="sublabel">Metadata + MP3</div>
+      </div>
+      <div class="diagram-box box-source">
+        <div class="label">Docker</div>
+        <div class="sublabel">Container health</div>
+      </div>
+      <div class="diagram-box box-source">
+        <div class="label">Registry</div>
+        <div class="sublabel">User metadata</div>
+      </div>
+    </div>
+
+    <!-- Arrow Down -->
+    <div class="arrow-down">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">inotify + 5-min scan</div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- ETL Layer -->
+    <div class="diagram-row">
+      <div class="diagram-box box-etl" style="min-width: 360px;">
+        <div class="label">ETL Collector</div>
+        <div class="sublabel">Scans /mnt/clients/*/&thinsp; &mdash; idempotent, incremental</div>
+      </div>
+    </div>
+
+    <!-- Arrow Down -->
+    <div class="arrow-down">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">insert / upsert</div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- Storage Layer -->
+    <div class="diagram-row">
+      <div class="diagram-box box-store" style="min-width: 360px;">
+        <div class="label">dashboard.db (SQLite + FTS5)</div>
+        <div class="sublabel">Central aggregated database &mdash; ~1MB/day growth</div>
+      </div>
+    </div>
+
+    <!-- Arrow Down -->
+    <div class="arrow-down">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">query</div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- App Layer -->
+    <div class="diagram-row">
+      <div class="diagram-box box-app" style="min-width: 360px;">
+        <div class="label">Flask App (port 5100)</div>
+        <div class="sublabel">Jinja2 templates + HTMX + Alpine.js + Chart.js</div>
+      </div>
+    </div>
+
+    <!-- Arrow Down -->
+    <div class="arrow-down">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">nginx proxy + SSE</div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- UI Layer -->
+    <div class="diagram-row">
+      <div class="diagram-box box-ui" style="min-width: 360px;">
+        <div class="label">admin.jam-bot.com</div>
+        <div class="sublabel">Clerk JWT auth &mdash; Mike only</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Data Sources -->
+<div class="data-sources">
+  <h2>12 Data Sources (All Already Collected)</h2>
+  <div class="source-grid">
+    <div class="source-item s-blue">
+      <div class="source-name">Conversation Transcripts</div>
+      <div class="source-desc">Every voice exchange: user text, AI response, duration, tools, word count</div>
+      <span class="source-format">JSON</span>
+    </div>
+    <div class="source-item s-blue">
+      <div class="source-name">OpenClaw Sessions</div>
+      <div class="source-desc">Full conversation history with token usage, costs, model info</div>
+      <span class="source-format">NDJSON</span>
+    </div>
+    <div class="source-item s-purple">
+      <div class="source-name">Canvas Pages</div>
+      <div class="source-desc">User-created HTML pages with full version history</div>
+      <span class="source-format">HTML</span>
+    </div>
+    <div class="source-item s-purple">
+      <div class="source-name">Canvas Manifest</div>
+      <div class="source-desc">Page metadata, categories, recently viewed, custom order</div>
+      <span class="source-format">JSON</span>
+    </div>
+    <div class="source-item s-green">
+      <div class="source-name">Generated Music</div>
+      <div class="source-desc">Suno tracks: title, artist, genre, energy, duration</div>
+      <span class="source-format">JSON + MP3</span>
+    </div>
+    <div class="source-item s-orange">
+      <div class="source-name">Keep-Alive Logs</div>
+      <div class="source-desc">Container health events, failure counts, recovery actions</div>
+      <span class="source-format">Text Log</span>
+    </div>
+    <div class="source-item s-orange">
+      <div class="source-name">Config Audit</div>
+      <div class="source-desc">Every config change with before/after hashes</div>
+      <span class="source-format">NDJSON</span>
+    </div>
+    <div class="source-item s-cyan">
+      <div class="source-name">Session Registry</div>
+      <div class="source-desc">Active sessions, compaction counts, skills snapshots</div>
+      <span class="source-format">JSON</span>
+    </div>
+    <div class="source-item s-cyan">
+      <div class="source-name">User Registry</div>
+      <div class="source-desc">All users: domain, port, clerk ID, dev status</div>
+      <span class="source-format">JSON</span>
+    </div>
+    <div class="source-item s-red">
+      <div class="source-name">Server Stats</div>
+      <div class="source-desc">CPU, RAM, disk, top processes via psutil API</div>
+      <span class="source-format">REST API</span>
+    </div>
+    <div class="source-item s-red">
+      <div class="source-name">Gateway Status</div>
+      <div class="source-desc">OpenClaw gateway health via WebSocket ping</div>
+      <span class="source-format">REST API</span>
+    </div>
+    <div class="source-item s-red">
+      <div class="source-name">Docker Health</div>
+      <div class="source-desc">Container status, uptime, health checks</div>
+      <span class="source-format">CLI</span>
+    </div>
+  </div>
+</div>
+
+<!-- Key Decisions -->
+<div class="decisions">
+  <h2>Architecture Decisions</h2>
+  <table class="decision-table">
+    <thead>
+      <tr>
+        <th style="width: 25%;">Decision</th>
+        <th style="width: 25%;">Choice</th>
+        <th style="width: 50%;">Rationale</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Deployment</td>
+        <td class="choice">Standalone Flask on host</td>
+        <td class="reason">Cross-tenant filesystem access, no Docker complexity</td>
+      </tr>
+      <tr>
+        <td>Data Access</td>
+        <td class="choice">Read host filesystem</td>
+        <td class="reason">All data on /mnt/clients/* volumes, no container DB needed</td>
+      </tr>
+      <tr>
+        <td>Aggregation</td>
+        <td class="choice">Central SQLite + ETL</td>
+        <td class="reason">FTS5 search, fast queries, zero external dependencies</td>
+      </tr>
+      <tr>
+        <td>Real-time</td>
+        <td class="choice">SSE + inotify</td>
+        <td class="reason">Read-only push, auto-reconnect, simple</td>
+      </tr>
+      <tr>
+        <td>Frontend</td>
+        <td class="choice">HTMX + Alpine.js</td>
+        <td class="reason">No build step, SPA-like UX, ~30KB JS total</td>
+      </tr>
+      <tr>
+        <td>Auth</td>
+        <td class="choice">Clerk JWT (admin only)</td>
+        <td class="reason">Reuses existing auth system</td>
+      </tr>
+      <tr>
+        <td>Storage</td>
+        <td class="choice">/mnt/system/dashboard/</td>
+        <td class="reason">System volume (28GB free), not root disk</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Implementation Phases -->
+<div class="phases">
+  <h2>Implementation Roadmap</h2>
+  <div class="phase-list">
+    <div class="phase-item">
+      <h3>Phase 1: Foundation</h3>
+      <p>ETL collector engine + SQLite schema + Flask skeleton. Data flowing from all client directories into dashboard.db. Basic proof-of-life page showing collected data counts.</p>
+    </div>
+    <div class="phase-item">
+      <h3>Phase 2: Dashboard UI</h3>
+      <p>All template pages: overview with client cards, per-client detail views, conversation browser, canvas gallery, music library, system health. Chart.js graphs for metrics.</p>
+    </div>
+    <div class="phase-item">
+      <h3>Phase 3: Real-time + Alerts</h3>
+      <p>SSE event stream for live activity feed. inotify file watcher for near-instant transcript detection. Alert engine with configurable rules (slow responses, container down, inactivity).</p>
+    </div>
+    <div class="phase-item">
+      <h3>Phase 4: Search + Analytics</h3>
+      <p>FTS5 full-text search across all conversations. Topic analysis, tool usage breakdown, peak hours heatmap, token cost tracking per client.</p>
+    </div>
+    <div class="phase-item">
+      <h3>Phase 5: Production</h3>
+      <p>Nginx proxy for admin.jam-bot.com. Clerk JWT authentication. systemd service with auto-restart. Setup script for fresh install.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Resource Impact -->
+<div class="resources">
+  <div class="resource-card">
+    <div class="metric">~80MB</div>
+    <div class="metric-label">RAM Usage</div>
+    <div class="metric-detail">Flask + SQLite + watcher</div>
+  </div>
+  <div class="resource-card">
+    <div class="metric">&lt;1s</div>
+    <div class="metric-label">CPU per Cycle</div>
+    <div class="metric-detail">Incremental ETL scan</div>
+  </div>
+  <div class="resource-card">
+    <div class="metric">~1MB</div>
+    <div class="metric-label">DB Growth / Day</div>
+    <div class="metric-detail">At current usage levels</div>
+  </div>
+  <div class="resource-card">
+    <div class="metric">0</div>
+    <div class="metric-label">External Deps</div>
+    <div class="metric-detail">Fully self-hosted</div>
+  </div>
+</div>
+
+<div class="footer">
+  Client Overview Dashboard &mdash; Architecture Plan &mdash; JamBot Admin Infrastructure<br>
+  All data sources already being collected. No changes needed to client containers.
+</div>
+
+</body>
+</html>

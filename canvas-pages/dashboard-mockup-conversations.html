@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Mockup - Conversation Browser</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0f1117;
+    color: #c9d1d9;
+    font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+    display: flex;
+    min-height: 100vh;
+  }
+  .sidebar {
+    width: 200px;
+    background: #0d1017;
+    border-right: 1px solid #21262d;
+    padding: 12px 0;
+    flex-shrink: 0;
+  }
+  .sb-brand { padding: 8px 14px 14px; font-size: 14px; font-weight: 700; color: #f0f6fc; border-bottom: 1px solid #21262d; margin-bottom: 6px; }
+  .sb-item { padding: 7px 14px; font-size: 12px; color: #8b949e; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .sb-item:hover { background: #161b22; color: #c9d1d9; }
+  .sb-item.active { background: #1c2128; color: #f0f6fc; border-left: 2px solid #7c3aed; padding-left: 12px; }
+  .sb-div { height: 1px; background: #21262d; margin: 6px 0; }
+  .sb-client { padding: 5px 14px; font-size: 11px; color: #8b949e; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; }
+  .d-g { background: #3fb950; }
+  .d-r { background: #f85149; }
+
+  .main { flex: 1; padding: 20px; overflow-y: auto; }
+
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .topbar h1 { font-size: 18px; font-weight: 600; color: #f0f6fc; }
+
+  /* Search Bar */
+  .search-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding: 14px;
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+  }
+  .search-input {
+    flex: 1;
+    padding: 8px 12px;
+    background: #0d1017;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    color: #f0f6fc;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+  }
+  .search-input:focus { border-color: #7c3aed; }
+  .filter-btn {
+    padding: 8px 14px;
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    color: #c9d1d9;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .filter-btn:hover { background: #30363d; }
+  .filter-btn.active-filter { background: #312e81; border-color: #6366f1; color: #a78bfa; }
+
+  /* Filters Row */
+  .filters-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .filter-chip {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    background: #21262d;
+    border: 1px solid #30363d;
+    color: #8b949e;
+    cursor: pointer;
+  }
+  .filter-chip.selected { background: #312e81; border-color: #6366f1; color: #a78bfa; }
+  .filter-chip .x { margin-left: 4px; opacity: 0.6; }
+
+  /* Results Header */
+  .results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: #8b949e;
+  }
+  .results-count { font-weight: 600; color: #c9d1d9; }
+  .sort-select {
+    padding: 4px 8px;
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 4px;
+    color: #c9d1d9;
+    font-size: 11px;
+  }
+
+  /* Conversation Cards */
+  .convo-card {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .convo-card:hover { border-color: #30363d; }
+  .convo-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .convo-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .convo-avatar {
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: white;
+  }
+  .av-1 { background: #1c2d5e; color: #58a6ff; }
+  .av-2 { background: #2d1c5e; color: #a78bfa; }
+  .av-3 { background: #1c3d3d; color: #2dd4bf; }
+  .convo-name { font-size: 13px; font-weight: 600; color: #f0f6fc; }
+  .convo-meta { display: flex; gap: 12px; font-size: 11px; color: #484f58; }
+  .convo-meta .sep { color: #21262d; }
+
+  .convo-messages { margin-bottom: 10px; }
+  .convo-msg {
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .msg-user {
+    background: #0d1017;
+    border: 1px solid #21262d;
+    border-left: 3px solid #58a6ff;
+    color: #c9d1d9;
+  }
+  .msg-ai {
+    background: #0d1017;
+    border: 1px solid #21262d;
+    border-left: 3px solid #3fb950;
+    color: #8b949e;
+  }
+  .msg-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+  }
+  .ml-user { color: #58a6ff; }
+  .ml-ai { color: #3fb950; }
+  .highlight { background: #7c3aed33; padding: 1px 3px; border-radius: 2px; color: #c4b5fd; }
+
+  .convo-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .convo-tools { display: flex; gap: 4px; }
+  .tool-tag {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    background: #312e8133;
+    color: #a78bfa;
+    border: 1px solid #312e81;
+  }
+  .convo-perf {
+    display: flex;
+    gap: 12px;
+    font-size: 10px;
+    color: #484f58;
+  }
+  .perf-val { color: #8b949e; font-weight: 600; }
+  .perf-fast { color: #3fb950; }
+  .perf-slow { color: #f85149; }
+
+  /* Pagination */
+  .pagination {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 16px;
+  }
+  .page-btn {
+    padding: 6px 10px;
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    font-size: 11px;
+    color: #8b949e;
+    cursor: pointer;
+  }
+  .page-btn.current { background: #312e81; border-color: #6366f1; color: #a78bfa; }
+
+  .mockup-label {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    background: #6366f1;
+    color: white;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    z-index: 100;
+  }
+</style>
+</head>
+<body>
+
+<div class="mockup-label">Conversation Browser</div>
+
+<div class="sidebar">
+  <div class="sb-brand">JamBot Admin</div>
+  <div class="sb-item">Overview</div>
+  <div class="sb-item">Clients</div>
+  <div class="sb-item active">Conversations</div>
+  <div class="sb-item">Canvas</div>
+  <div class="sb-item">Music</div>
+  <div class="sb-item">Sessions</div>
+  <div class="sb-div"></div>
+  <div class="sb-item">System</div>
+  <div class="sb-item">Alerts</div>
+  <div class="sb-item">Costs</div>
+  <div class="sb-div"></div>
+  <div class="sb-client"><span class="dot d-g"></span> test-dev</div>
+  <div class="sb-client"><span class="dot d-g"></span> brad</div>
+  <div class="sb-client"><span class="dot d-r"></span> nick</div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <h1>Conversations</h1>
+  </div>
+
+  <div class="search-bar">
+    <input class="search-input" type="text" placeholder='Search across all conversations... (e.g., "login form", "music", "help me build")' value="login form">
+    <div class="filter-btn active-filter">All Users</div>
+    <div class="filter-btn">Last 7 Days</div>
+    <div class="filter-btn">Has Tools</div>
+    <div class="filter-btn" style="background: #7c3aed22; border-color: #7c3aed; color: #a78bfa;">Search</div>
+  </div>
+
+  <div class="filters-row">
+    <div class="filter-chip selected">All Users <span class="x">x</span></div>
+    <div class="filter-chip">test-dev</div>
+    <div class="filter-chip">brad</div>
+    <div class="filter-chip">nick</div>
+    <div class="filter-chip selected">Last 7 Days <span class="x">x</span></div>
+    <div class="filter-chip">Today</div>
+    <div class="filter-chip">Last 30 Days</div>
+    <div class="filter-chip">All Time</div>
+  </div>
+
+  <div class="results-header">
+    <span>Found <span class="results-count">23 results</span> for "login form"</span>
+    <select class="sort-select">
+      <option>Newest first</option>
+      <option>Oldest first</option>
+      <option>Longest response</option>
+      <option>Most tools used</option>
+    </select>
+  </div>
+
+  <!-- Result 1 -->
+  <div class="convo-card">
+    <div class="convo-header">
+      <div class="convo-user">
+        <div class="convo-avatar av-2">B</div>
+        <span class="convo-name">brad</span>
+      </div>
+      <div class="convo-meta">
+        <span>Mar 4, 2026 14:22</span>
+        <span class="sep">|</span>
+        <span>Session: voice-main-2</span>
+      </div>
+    </div>
+    <div class="convo-messages">
+      <div class="convo-msg msg-user">
+        <div class="msg-label ml-user">User</div>
+        help me build a <span class="highlight">login form</span> with validation
+      </div>
+      <div class="convo-msg msg-ai">
+        <div class="msg-label ml-ai">AI</div>
+        I'll create a beautiful <span class="highlight">login form</span> with email and password validation for you. Let me use the canvas page tool to build this with a dark theme and smooth animations...
+      </div>
+    </div>
+    <div class="convo-footer">
+      <div class="convo-tools">
+        <span class="tool-tag">canvas-page</span>
+        <span class="tool-tag">web-design</span>
+      </div>
+      <div class="convo-perf">
+        <span>Duration: <span class="perf-val perf-fast">3.2s</span></span>
+        <span>Words: <span class="perf-val">8 / 42</span></span>
+        <span>Cost: <span class="perf-val">$0.013</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result 2 -->
+  <div class="convo-card">
+    <div class="convo-header">
+      <div class="convo-user">
+        <div class="convo-avatar av-1">TD</div>
+        <span class="convo-name">test-dev</span>
+      </div>
+      <div class="convo-meta">
+        <span>Mar 3, 2026 09:15</span>
+        <span class="sep">|</span>
+        <span>Session: voice-main-5</span>
+      </div>
+    </div>
+    <div class="convo-messages">
+      <div class="convo-msg msg-user">
+        <div class="msg-label ml-user">User</div>
+        make the <span class="highlight">login form</span> dark themed and add a forgot password link
+      </div>
+      <div class="convo-msg msg-ai">
+        <div class="msg-label ml-ai">AI</div>
+        I'll update the <span class="highlight">login form</span> with a dark theme. I'm adding a "Forgot Password?" link below the password field, and I'll use a subtle gradient background...
+      </div>
+    </div>
+    <div class="convo-footer">
+      <div class="convo-tools">
+        <span class="tool-tag">canvas-page</span>
+      </div>
+      <div class="convo-perf">
+        <span>Duration: <span class="perf-val perf-fast">2.8s</span></span>
+        <span>Words: <span class="perf-val">14 / 38</span></span>
+        <span>Cost: <span class="perf-val">$0.009</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result 3 -->
+  <div class="convo-card">
+    <div class="convo-header">
+      <div class="convo-user">
+        <div class="convo-avatar av-1">TD</div>
+        <span class="convo-name">test-dev</span>
+      </div>
+      <div class="convo-meta">
+        <span>Mar 3, 2026 08:42</span>
+        <span class="sep">|</span>
+        <span>Session: voice-main-5</span>
+      </div>
+    </div>
+    <div class="convo-messages">
+      <div class="convo-msg msg-user">
+        <div class="msg-label ml-user">User</div>
+        create a <span class="highlight">login form</span> for my website with email and social auth options
+      </div>
+      <div class="convo-msg msg-ai">
+        <div class="msg-label ml-ai">AI</div>
+        I'll create a premium <span class="highlight">login form</span> with email/password fields plus Google and GitHub social login buttons. The design will use glassmorphism with a centered card layout...
+      </div>
+    </div>
+    <div class="convo-footer">
+      <div class="convo-tools">
+        <span class="tool-tag">canvas-page</span>
+        <span class="tool-tag">premium-web-design</span>
+      </div>
+      <div class="convo-perf">
+        <span>Duration: <span class="perf-val" style="color: #d29922;">4.5s</span></span>
+        <span>Words: <span class="perf-val">13 / 56</span></span>
+        <span>Cost: <span class="perf-val">$0.016</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result 4 -->
+  <div class="convo-card">
+    <div class="convo-header">
+      <div class="convo-user">
+        <div class="convo-avatar av-3">N</div>
+        <span class="convo-name">nick</span>
+      </div>
+      <div class="convo-meta">
+        <span>Mar 3, 2026 23:10</span>
+        <span class="sep">|</span>
+        <span>Session: voice-main-1</span>
+      </div>
+    </div>
+    <div class="convo-messages">
+      <div class="convo-msg msg-user">
+        <div class="msg-label ml-user">User</div>
+        can you make a <span class="highlight">login</span> page with a nice <span class="highlight">form</span>
+      </div>
+      <div class="convo-msg msg-ai">
+        <div class="msg-label ml-ai">AI</div>
+        Sure! I'll build a clean <span class="highlight">login</span> page with a modern <span class="highlight">form</span> design. It'll have email and password fields with smooth hover effects...
+      </div>
+    </div>
+    <div class="convo-footer">
+      <div class="convo-tools">
+        <span class="tool-tag">canvas-page</span>
+      </div>
+      <div class="convo-perf">
+        <span>Duration: <span class="perf-val perf-slow">45.2s</span></span>
+        <span>Words: <span class="perf-val">10 / 29</span></span>
+        <span>Cost: <span class="perf-val">$0.048</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="pagination">
+    <div class="page-btn current">1</div>
+    <div class="page-btn">2</div>
+    <div class="page-btn">3</div>
+    <div class="page-btn">...</div>
+    <div class="page-btn">8</div>
+    <div class="page-btn">Next &rarr;</div>
+  </div>
+</div>
+
+</body>
+</html>

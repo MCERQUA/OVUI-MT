@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JamBot Platform Monitor</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230a0a0f'/><circle cx='16' cy='16' r='8' fill='none' stroke='%2322c55e' stroke-width='2'/><circle cx='16' cy='16' r='3' fill='%2322c55e'/><line x1='16' y1='8' x2='16' y2='4' stroke='%2322c55e' stroke-width='2' stroke-linecap='round'/><line x1='16' y1='28' x2='16' y2='24' stroke='%2322c55e' stroke-width='2' stroke-linecap='round'/><line x1='8' y1='16' x2='4' y2='16' stroke='%2322c55e' stroke-width='2' stroke-linecap='round'/><line x1='28' y1='16' x2='24' y2='16' stroke='%2322c55e' stroke-width='2' stroke-linecap='round'/></svg>">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg-primary:#0a0a0f;
+    --bg-card:#12121a;
+    --bg-card-hover:#181825;
+    --bg-panel:#0e0e16;
+    --border:#1e1e2e;
+    --border-light:#2a2a3e;
+    --text-primary:#e0e0e8;
+    --text-secondary:#8888a0;
+    --text-muted:#555570;
+    --accent-blue:#4a9eff;
+    --accent-purple:#a855f7;
+    --accent-green:#22c55e;
+    --accent-teal:#14b8a6;
+    --accent-cyan:#06b6d4;
+    --accent-orange:#f97316;
+    --accent-red:#ef4444;
+    --accent-yellow:#eab308;
+    --accent-gray:#6b7280;
+    --accent-pink:#ec4899;
+    --status-active:#22c55e;
+    --status-idle:#eab308;
+    --status-offline:#ef4444;
+    --font-mono:'Menlo','Monaco','Courier New',monospace;
+    --font-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    --radius:8px;
+    --radius-sm:4px;
+  }
+  html{font-size:14px}
+  body{
+    background:var(--bg-primary);
+    color:var(--text-primary);
+    font-family:var(--font-sans);
+    min-height:100vh;
+    overflow-x:hidden;
+    padding-top:15px;
+  }
+
+  /* CONNECTION STATUS BANNER */
+  .conn-banner{
+    text-align:center;padding:6px 16px;font-weight:700;font-size:11px;
+    letter-spacing:1px;text-transform:uppercase;position:sticky;top:0;z-index:100;transition:background 0.3s;
+  }
+  .conn-banner.connected{background:#166534;color:#bbf7d0}
+  .conn-banner.disconnected{background:#991b1b;color:#fecaca}
+  .conn-banner.loading{background:#92400e;color:#fef3c7}
+
+  /* TOP BAR */
+  .top-bar{
+    background:var(--bg-panel);border-bottom:1px solid var(--border);
+    padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  }
+  .top-bar-left h1{font-size:16px;font-weight:700;letter-spacing:-0.5px}
+  .top-bar-left .subtitle{font-size:11px;color:var(--text-secondary);margin-top:1px}
+  .top-bar-right{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .top-stat{text-align:center;cursor:pointer;padding:4px 8px;border-radius:var(--radius);transition:background 0.15s}
+  .top-stat:hover{background:rgba(255,255,255,0.05)}
+  .top-stat .value{font-size:18px;font-weight:700;font-family:var(--font-mono);color:var(--accent-cyan)}
+  .top-stat .label{font-size:9px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px}
+  .refresh-indicator{font-size:10px;color:var(--text-muted);font-family:var(--font-mono)}
+  .refresh-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent-green);margin-right:4px;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+  /* STATS BAR */
+  .stats-bar{display:flex;gap:6px;padding:8px 16px;background:var(--bg-panel);border-bottom:1px solid var(--border);flex-wrap:wrap}
+  .stat-chip{
+    display:flex;align-items:center;gap:6px;
+    background:var(--bg-card);border:1px solid var(--border);
+    border-radius:var(--radius);padding:6px 10px;
+    flex:0 1 auto;min-width:0;cursor:pointer;transition:all 0.15s;
+  }
+  .stat-chip:hover{border-color:var(--border-light);background:var(--bg-card-hover)}
+  .stat-chip .stat-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+  .stat-chip .stat-num{font-size:15px;font-weight:700;font-family:var(--font-mono);line-height:1}
+  .stat-chip .stat-label{font-size:9px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.3px}
+  .stat-chip .stat-sub{font-size:9px;color:var(--text-muted);font-family:var(--font-mono)}
+
+  /* FILTER BAR */
+  .filter-bar{display:flex;gap:4px;padding:8px 16px;background:var(--bg-primary);flex-wrap:wrap}
+  .filter-btn{
+    background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:3px 10px;
+    color:var(--text-secondary);font-size:10px;cursor:pointer;transition:all 0.15s;white-space:nowrap;font-family:var(--font-sans);
+  }
+  .filter-btn:hover{border-color:var(--border-light);color:var(--text-primary)}
+  .filter-btn.active{background:var(--accent-blue);border-color:var(--accent-blue);color:#fff}
+
+  /* CLIENT GRID */
+  .client-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px;padding:10px 16px}
+  .client-card{
+    background:var(--bg-card);border:1px solid var(--border);
+    border-radius:var(--radius);padding:12px;cursor:pointer;
+    transition:border-color 0.4s, box-shadow 0.4s, background 0.4s;
+  }
+  .client-card:hover{border-color:var(--border-light);background:var(--bg-card-hover)}
+  .client-card.flash{animation:card-flash 0.5s ease}
+  @keyframes card-flash{0%{border-color:var(--accent-blue);box-shadow:0 0 12px rgba(74,158,255,0.2)}100%{border-color:var(--border)}}
+
+  .client-card.session-active{
+    border-color:var(--accent-green);
+    box-shadow:0 0 16px rgba(34,197,94,0.25), 0 0 4px rgba(34,197,94,0.15);
+    background:linear-gradient(135deg, rgba(34,197,94,0.06) 0%, var(--bg-card) 100%);
+    animation:glow-pulse 3s ease-in-out infinite;
+  }
+  @keyframes glow-pulse{0%,100%{box-shadow:0 0 16px rgba(34,197,94,0.25), 0 0 4px rgba(34,197,94,0.15)}50%{box-shadow:0 0 22px rgba(34,197,94,0.35), 0 0 6px rgba(34,197,94,0.25)}}
+
+  .client-card.session-recent{
+    border-color:rgba(234,179,8,0.45);
+    box-shadow:0 0 10px rgba(234,179,8,0.12);
+    background:linear-gradient(135deg, rgba(234,179,8,0.04) 0%, var(--bg-card) 100%);
+  }
+  .client-card.session-suspended{
+    opacity:0.5;
+    border-color:rgba(107,114,128,0.3);
+    background:var(--bg-card);
+  }
+  .suspended-badge{
+    font-size:9px;color:var(--accent-gray);font-family:var(--font-mono);
+    background:rgba(107,114,128,0.15);padding:1px 6px;border-radius:3px;
+    letter-spacing:0.5px;
+  }
+
+  .card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .client-name{font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
+  .status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .status-dot.active{background:var(--status-active);box-shadow:0 0 6px var(--status-active)}
+  .status-dot.recent{background:var(--status-idle);box-shadow:0 0 6px var(--status-idle)}
+  .status-dot.idle{background:var(--accent-gray)}
+  .status-dot.offline{background:var(--status-offline)}
+  .last-seen{font-size:10px;color:var(--text-muted);font-family:var(--font-mono)}
+
+  .card-containers{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+  .container-badge{font-size:9px;padding:2px 6px;border-radius:3px;font-family:var(--font-mono)}
+  .container-badge.running{background:rgba(34,197,94,0.15);color:var(--accent-green);border:1px solid rgba(34,197,94,0.2)}
+  .container-badge.stopped{background:rgba(239,68,68,0.15);color:var(--accent-red);border:1px solid rgba(239,68,68,0.2)}
+
+  .card-stats{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .card-stat{font-size:10px;color:var(--text-muted)}
+  .card-stat span{color:var(--text-secondary);font-family:var(--font-mono);font-weight:600}
+
+  .event-feed{max-height:200px;overflow-y:auto}
+  .event-row{
+    display:flex;align-items:flex-start;gap:6px;
+    padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.03);font-size:11px;
+  }
+  .event-row:last-child{border-bottom:none}
+  .event-time{color:var(--text-muted);font-family:var(--font-mono);font-size:10px;flex-shrink:0;min-width:55px}
+  .event-badge{font-size:9px;padding:1px 5px;border-radius:3px;font-family:var(--font-mono);flex-shrink:0;white-space:nowrap}
+  .event-detail{color:var(--text-secondary);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .de-detail.full-text{white-space:normal;word-break:break-word;overflow:visible;text-overflow:unset}
+
+  .badge-conversation_request{background:rgba(74,158,255,0.15);color:var(--accent-blue)}
+  .badge-llm_inference{background:rgba(168,85,247,0.15);color:var(--accent-purple)}
+  .badge-tts_timing,.badge-tts_sentence{background:rgba(34,197,94,0.15);color:var(--accent-green)}
+  .badge-text_done{background:rgba(6,182,212,0.15);color:var(--accent-cyan)}
+  .badge-claw_agent_response{background:rgba(168,85,247,0.15);color:var(--accent-purple)}
+  .badge-claw_heartbeat,.badge-claw_health_monitor,.badge-claw_listening{background:rgba(107,114,128,0.1);color:var(--accent-gray)}
+  .badge-startup{background:rgba(20,184,166,0.15);color:var(--accent-teal)}
+  .badge-claw_sigterm,.badge-container_restart{background:rgba(239,68,68,0.15);color:var(--accent-red)}
+  .badge-empty_response,.badge-double_empty,.badge-claw_agent_timeout{background:rgba(249,115,22,0.15);color:var(--accent-orange)}
+  .badge-gateway_start,.badge-gateway_failure{background:rgba(234,179,8,0.15);color:var(--accent-yellow)}
+  .badge-call_start{background:rgba(34,197,94,0.2);color:var(--accent-green);font-weight:700}
+  .badge-call_end{background:rgba(234,179,8,0.15);color:var(--accent-yellow)}
+  .badge-tool_start{background:rgba(20,184,166,0.15);color:var(--accent-teal)}
+  .badge-tool_result{background:rgba(20,184,166,0.1);color:var(--accent-teal)}
+  .badge-default{background:rgba(107,114,128,0.1);color:var(--accent-gray)}
+
+  /* STICKY LAST MESSAGES */
+  .card-messages{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.05);display:flex;flex-direction:column;gap:4px}
+  .msg-row{display:flex;align-items:flex-start;gap:6px;font-size:10px;line-height:1.3}
+  .msg-label{font-size:9px;font-weight:700;font-family:var(--font-mono);flex-shrink:0;min-width:28px;text-transform:uppercase;padding:1px 4px;border-radius:3px}
+  .msg-label.user{background:rgba(74,158,255,0.15);color:var(--accent-blue)}
+  .msg-label.ai{background:rgba(168,85,247,0.15);color:var(--accent-purple)}
+  .msg-text{color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+
+  /* GLOBAL FEED */
+  .global-feed-section{padding:10px 16px}
+  .global-feed-title{font-size:12px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+  .global-feed{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);max-height:300px;overflow-y:auto}
+  .global-row{display:flex;align-items:center;gap:8px;padding:4px 10px;border-bottom:1px solid rgba(255,255,255,0.03);font-size:11px}
+  .global-client{font-size:10px;font-weight:700;font-family:var(--font-mono);min-width:70px;flex-shrink:0;cursor:pointer}
+  .global-client:hover{text-decoration:underline}
+  .no-data{text-align:center;padding:40px;color:var(--text-muted);font-size:13px}
+
+  .cl-test-dev{color:#4a9eff} .cl-josh{color:#a855f7} .cl-nick{color:#22c55e}
+  .cl-ica{color:#f97316} .cl-src{color:#06b6d4} .cl-dsf{color:#eab308}
+  .cl-foamology{color:#ec4899} .cl-bricks{color:#14b8a6} .cl-danielle{color:#f472b6}
+  .cl-mike{color:#818cf8} .cl-allstate{color:#a3e635}
+  .cl-edi{color:#67e8f9} .cl-koolfoam{color:#c084fc}
+
+  /* ====== DETAIL PANEL ====== */
+  .detail-overlay{
+    display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:200;
+    background:var(--bg-primary);overflow-y:auto;
+    animation:slideIn 0.2s ease;
+    padding-top:15px;
+  }
+  .detail-overlay.open{display:block}
+  @keyframes slideIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+  .detail-header{
+    background:var(--bg-panel);border-bottom:1px solid var(--border);
+    padding:15px 16px 12px 16px;display:flex;align-items:center;gap:12px;
+    position:sticky;top:0;z-index:10;
+  }
+  .back-btn{
+    background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+    color:var(--text-primary);padding:6px 14px;cursor:pointer;font-size:12px;
+    font-family:var(--font-sans);transition:all 0.15s;display:flex;align-items:center;gap:6px;
+  }
+  .back-btn:hover{background:var(--bg-card-hover);border-color:var(--border-light)}
+  .detail-title{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .detail-subtitle{font-size:11px;color:var(--text-secondary)}
+
+  .detail-body{padding:16px 16px 40px 16px}
+
+  /* Detail sections */
+  .detail-section{margin-bottom:20px}
+  .detail-section-title{
+    font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;
+    letter-spacing:1px;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid var(--border);
+  }
+
+  .detail-stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:16px}
+  .detail-stat-card{
+    background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+    padding:10px;text-align:center;
+  }
+  .detail-stat-card .ds-val{font-size:20px;font-weight:700;font-family:var(--font-mono);color:var(--accent-cyan)}
+  .detail-stat-card .ds-label{font-size:9px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px}
+  .detail-stat-card .ds-sub{font-size:10px;color:var(--text-secondary);font-family:var(--font-mono);margin-top:2px}
+
+  .detail-containers{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .detail-container-card{
+    background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+    padding:8px 12px;min-width:120px;
+  }
+  .detail-container-card .dc-name{font-size:11px;font-weight:700;font-family:var(--font-mono);margin-bottom:2px}
+  .detail-container-card .dc-status{font-size:10px}
+  .detail-container-card.running .dc-status{color:var(--accent-green)}
+  .detail-container-card.stopped .dc-status{color:var(--accent-red)}
+
+  .detail-event-log{
+    background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+    max-height:70vh;overflow-y:auto;
+  }
+  .detail-event-row{
+    display:flex;align-items:flex-start;gap:8px;padding:6px 12px;
+    border-bottom:1px solid rgba(255,255,255,0.03);font-size:11px;
+    transition:background 0.1s;
+  }
+  .detail-event-row:hover{background:rgba(255,255,255,0.02)}
+  .detail-event-row .de-time{color:var(--text-muted);font-family:var(--font-mono);font-size:10px;flex-shrink:0;min-width:65px}
+  .detail-event-row .de-client{font-size:10px;font-weight:700;font-family:var(--font-mono);min-width:70px;flex-shrink:0}
+  .detail-event-row .de-detail{color:var(--text-secondary);font-size:10px;flex:1;word-break:break-word;white-space:normal}
+
+  .detail-messages{
+    background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+    padding:12px;margin-bottom:16px;
+  }
+  .detail-msg{margin-bottom:8px;display:flex;gap:8px;align-items:flex-start}
+  .detail-msg:last-child{margin-bottom:0}
+  .detail-msg .dm-label{font-size:10px;font-weight:700;font-family:var(--font-mono);padding:2px 6px;border-radius:3px;flex-shrink:0}
+  .detail-msg .dm-label.user{background:rgba(74,158,255,0.15);color:var(--accent-blue)}
+  .detail-msg .dm-label.ai{background:rgba(168,85,247,0.15);color:var(--accent-purple)}
+  .detail-msg .dm-text{font-size:12px;color:var(--text-secondary);line-height:1.4;word-break:break-word;white-space:normal}
+
+  /* Loading spinner */
+  .detail-loading{text-align:center;padding:30px;color:var(--text-muted)}
+  .spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent-blue);border-radius:50%;animation:spin 0.8s linear infinite;margin-right:8px;vertical-align:middle}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  @media(max-width:900px){
+    .top-bar{padding:8px 10px}
+    .top-bar-left h1{font-size:14px}
+    .stats-bar{padding:6px 10px;gap:4px}
+    .stat-chip{padding:4px 8px}
+    .stat-chip .stat-num{font-size:13px}
+    .filter-bar{padding:6px 10px}
+    .client-grid{padding:8px 10px;gap:8px}
+    .detail-body{padding:10px 10px 30px 10px}
+  }
+</style>
+</head>
+<body>
+
+<div class="conn-banner loading" id="connBanner">CONNECTING TO MONITORING API...</div>
+
+<!-- ====== MAIN VIEW ====== -->
+<div id="mainView">
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <h1><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="var(--accent-green)"/><line x1="12" y1="4" x2="12" y2="1"/><line x1="12" y1="23" x2="12" y2="20"/><line x1="4" y1="12" x2="1" y2="12"/><line x1="23" y1="12" x2="20" y2="12"/></svg>JamBot Platform Monitor</h1>
+      <div class="subtitle">Live Activity Overview</div>
+    </div>
+    <div class="top-bar-right">
+      <div class="top-stat" onclick="openEventsDetail('all','All Events')">
+        <div class="value" id="eventsToday">-</div>
+        <div class="label">Events Today</div>
+      </div>
+      <div class="top-stat" onclick="openEventsDetail('active','Active Clients')">
+        <div class="value" id="activeClients">-</div>
+        <div class="label">Active Clients</div>
+      </div>
+      <div class="top-stat">
+        <div class="value" id="totalContainers">-</div>
+        <div class="label">Containers</div>
+      </div>
+      <div class="refresh-indicator">
+        <span class="refresh-dot"></span>
+        <span id="lastUpdate">--</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-bar" id="statsBar">
+    <div class="stat-chip" onclick="openEventsDetail('conversation','Conversations')">
+      <div class="stat-icon" style="background:rgba(74,158,255,0.15)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4a9eff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="9" y1="10" x2="15" y2="10"/></svg></div>
+      <div><div class="stat-num" id="statConvos">-</div><div class="stat-label">Conversations</div></div>
+    </div>
+    <div class="stat-chip" onclick="openEventsDetail('llm','LLM Calls')">
+      <div class="stat-icon" style="background:rgba(168,85,247,0.15)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4c0 1.5-.8 2.8-2 3.5V11h3a3 3 0 0 1 3 3v1"/><path d="M12 2a4 4 0 0 0-4 4c0 1.5.8 2.8 2 3.5V11H7a3 3 0 0 0-3 3v1"/><circle cx="12" cy="17" r="4"/><path d="M12 15v4"/><path d="M10 17h4"/></svg></div>
+      <div><div class="stat-num" id="statLLM">-</div><div class="stat-label">LLM Calls</div><div class="stat-sub" id="statLLMAvg"></div></div>
+    </div>
+    <div class="stat-chip" onclick="openEventsDetail('tts','TTS Calls')">
+      <div class="stat-icon" style="background:rgba(34,197,94,0.15)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></div>
+      <div><div class="stat-num" id="statTTS">-</div><div class="stat-label">TTS Calls</div><div class="stat-sub" id="statTTSAvg"></div></div>
+    </div>
+    <div class="stat-chip" onclick="openEventsDetail('error','Errors')">
+      <div class="stat-icon" style="background:rgba(239,68,68,0.15)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+      <div><div class="stat-num" id="statErrors">-</div><div class="stat-label">Errors</div></div>
+    </div>
+    <div class="stat-chip" onclick="openEventsDetail('heartbeat','Heartbeats')">
+      <div class="stat-icon" style="background:rgba(107,114,128,0.1)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+      <div><div class="stat-num" id="statHeartbeats">-</div><div class="stat-label">Heartbeats</div></div>
+    </div>
+    <div class="stat-chip" onclick="openEventsDetail('llm','Token Usage')">
+      <div class="stat-icon" style="background:rgba(6,182,212,0.15)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></div>
+      <div><div class="stat-num" id="statTokens">-</div><div class="stat-label">Est. Tokens</div><div class="stat-sub" id="statTokenBreak"></div></div>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" data-filter="all" onclick="setFilter('all',this)">All</button>
+    <button class="filter-btn" data-filter="conversation" onclick="setFilter('conversation',this)">Conversations</button>
+    <button class="filter-btn" data-filter="llm" onclick="setFilter('llm',this)">LLM</button>
+    <button class="filter-btn" data-filter="tts" onclick="setFilter('tts',this)">TTS</button>
+    <button class="filter-btn" data-filter="agent" onclick="setFilter('agent',this)">Agent</button>
+    <button class="filter-btn" data-filter="system" onclick="setFilter('system',this)">System</button>
+    <button class="filter-btn" data-filter="heartbeat" onclick="setFilter('heartbeat',this)">Heartbeats</button>
+    <button class="filter-btn" data-filter="error" onclick="setFilter('error',this)">Errors</button>
+  </div>
+
+  <div class="client-grid" id="clientGrid">
+    <div class="no-data">Loading client data...</div>
+  </div>
+
+  <div class="global-feed-section">
+    <div class="global-feed-title">Global Event Stream (All Clients)</div>
+    <div class="global-feed" id="globalFeed">
+      <div class="no-data">Waiting for events...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== DETAIL PANEL ====== -->
+<div class="detail-overlay" id="detailPanel">
+  <div class="detail-header">
+    <button class="back-btn" onclick="closeDetail()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+    <div>
+      <div class="detail-title" id="detailTitle"></div>
+      <div class="detail-subtitle" id="detailSubtitle"></div>
+    </div>
+  </div>
+  <div class="detail-body" id="detailBody">
+  </div>
+</div>
+
+<script>
+// ============================================
+// STATE
+// ============================================
+var currentFilter = 'all';
+var lastFetchTime = null;
+var clientsData = {};
+var containersData = {};
+var summaryData = {};
+var allGlobalEvents = [];
+var refreshInterval = 5000;
+var isFirstLoad = true;
+var detailOpen = false;
+var detailClientName = null;
+var detailCategory = null;
+var detailAutoScroll = true;
+
+// ============================================
+// FILTER MAPPING
+// ============================================
+var FILTER_MAP = {
+  all: null,
+  conversation: ['conversation_request'],
+  llm: ['llm_inference', 'claw_agent_response'],
+  tts: ['tts_timing', 'tts_sentence', 'text_done'],
+  agent: ['claw_agent_response', 'claw_agent_timeout'],
+  system: ['startup', 'claw_listening', 'claw_sigterm', 'container_restart', 'gateway_start'],
+  heartbeat: ['claw_heartbeat', 'claw_health_monitor'],
+  error: ['claw_sigterm', 'container_restart', 'gateway_failure', 'empty_response', 'double_empty', 'claw_agent_timeout']
+};
+
+// ============================================
+// API FETCHING — Static JSON from cron (generated every 60s)
+// ============================================
+var _cachedEvents = null;
+var _clientEventsCache = {};
+async function _fetchJson(name) {
+  var urls = ['/pages/_data/' + name, '/_data/' + name];
+  for (var i = 0; i < urls.length; i++) {
+    try {
+      var res = await (window.authFetch || fetch)(urls[i]);
+      if (res.ok) return await res.json();
+    } catch(e) {}
+  }
+  throw new Error(name + ': fetch failed');
+}
+async function fetchClients() {
+  return await _fetchJson('monitor-clients.json');
+}
+async function fetchEvents(opts) {
+  // Per-client request: fetch dedicated per-client event file
+  if (opts && opts.client) {
+    try {
+      var clientData = await _fetchJson('monitor-events-' + opts.client + '.json');
+      var all = (clientData.events || []);
+      var limit = opts.limit || 500;
+      if (opts.type) {
+        all = all.filter(function(e) { return e.type === opts.type; });
+      }
+      return { events: all.slice(0, limit) };
+    } catch(e) {
+      // Fall back to global events filtered client-side
+      if (!_cachedEvents) _cachedEvents = await _fetchJson('monitor-events.json');
+      var all = (_cachedEvents.events || []).filter(function(ev) { return ev.client === opts.client; });
+      return { events: all.slice(0, opts.limit || 200) };
+    }
+  }
+  // Global request: use main events file
+  if (!_cachedEvents) {
+    _cachedEvents = await _fetchJson('monitor-events.json');
+  }
+  var all = (_cachedEvents.events || []);
+  var limit = (opts && opts.limit) || 200;
+  if (opts && opts.type) {
+    all = all.filter(function(e) { return e.type === opts.type; });
+  }
+  return { events: all.slice(0, limit) };
+}
+async function fetchContainers() {
+  return await _fetchJson('monitor-containers.json');
+}
+async function fetchSummary() {
+  return await _fetchJson('monitor-summary.json');
+}
+
+async function fetchAll() {
+  try {
+    _cachedEvents = null; // force refresh from file
+    _clientEventsCache = {}; // clear per-client cache too
+    var results = await Promise.all([fetchClients(), fetchEvents({}), fetchContainers(), fetchSummary()]);
+    clientsData = results[0];
+    allGlobalEvents = results[1].events || [];
+    containersData = results[2];
+    summaryData = results[3];
+    lastFetchTime = new Date();
+    setBanner('connected', 'LIVE — Updated ' + formatTime(lastFetchTime));
+    updateTopBar();
+    updateStats();
+    if (!detailOpen) { renderClientGrid(); renderGlobalFeed(); }
+    else if (detailClientName) { refreshClientDetail(detailClientName); }
+    isFirstLoad = false;
+  } catch (err) {
+    console.error('Fetch error:', err);
+    setBanner('disconnected', 'CONNECTION ERROR: ' + err.message);
+  }
+}
+
+// ============================================
+// HELPERS
+// ============================================
+function setBanner(cls, text) { var b = document.getElementById('connBanner'); b.className = 'conn-banner ' + cls; b.textContent = text; }
+function formatTime(d) { return d ? d.toLocaleTimeString() : '--'; }
+function timeAgo(ts) {
+  if (!ts) return 'never';
+  var now = new Date(), then = parseTs(ts), diff = Math.floor((now - then) / 1000);
+  if (diff < 0) diff = 0;
+  if (diff < 60) return diff + 's ago';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+  return Math.floor(diff / 86400) + 'd ago';
+}
+function parseTs(ts) {
+  if (!ts) return new Date(0);
+  return new Date(ts.includes('T') && !ts.includes('Z') && !ts.includes('+') ? ts + 'Z' : ts);
+}
+function getStatusClass(ts, callActive, callStartTs, client) {
+  // Suspended clients are always offline
+  if (client && client.suspended) return 'offline';
+  // Voice call active — but verify it's not stale
+  if (callActive && callStartTs) {
+    var callAge = (new Date() - parseTs(callStartTs)) / 1000 / 60;
+    if (callAge < 30) return 'active';
+  } else if (callActive) {
+    return 'active';
+  }
+  // Use human activity timestamp for status — system noise doesn't count
+  var humanTs = client ? client.lastHumanActivity : null;
+  if (humanTs) {
+    var humanDiff = (new Date() - parseTs(humanTs)) / 1000 / 60;
+    if (humanDiff < 5) return 'active';
+    if (humanDiff < 25) return 'recent';
+  }
+  // No recent human activity — check if containers are running
+  if (!ts) return 'offline';
+  var diff = (new Date() - parseTs(ts)) / 1000 / 60;
+  // System activity only → cap at idle (never active/recent without human interaction)
+  if (diff < 120) return 'idle';
+  return 'offline';
+}
+function getSessionClass(s) { return s === 'active' ? 'session-active' : s === 'recent' ? 'session-recent' : ''; }
+function escapeHtml(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function formatTokens(n) {
+  if (!n) return '0';
+  if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+  if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+  return '' + n;
+}
+function extractTime(ts) {
+  if (!ts) return '--:--';
+  var p = ts.split('T');
+  return p.length < 2 ? ts : p[1].substring(0, 8);
+}
+function extractDateTime(ts) {
+  if (!ts) return '--';
+  return ts.replace('T', ' ').substring(0, 19);
+}
+function eventTypeBadgeClass(type) { return 'event-badge badge-' + (type || 'default'); }
+function eventTypeLabel(type) {
+  var m = { conversation_request:'CONVO', llm_inference:'LLM', tts_timing:'TTS', tts_sentence:'TTS-TEXT',
+    text_done:'TEXT', claw_agent_response:'AGENT', claw_agent_timeout:'TIMEOUT', claw_heartbeat:'HEARTBEAT',
+    claw_health_monitor:'HEALTH', claw_listening:'LISTEN', claw_sigterm:'SIGTERM', startup:'START',
+    gateway_start:'GW-START', gateway_failure:'GW-FAIL', empty_response:'EMPTY', double_empty:'DBL-EMPTY',
+    container_restart:'RESTART', session_recovery:'RECOVERY', ws_connect_attempt:'WS-CONNECT',
+    ws_connect_failed:'WS-FAIL', sigterm:'SIGTERM',
+    call_start:'CALL-ON', call_end:'CALL-OFF',
+    tool_start:'TOOL', tool_result:'TOOL-OK' };
+  return m[type] || type || '?';
+}
+function formatEventDetail(evt, full) {
+  var d = evt.details || {};
+  var lim = full ? 10000 : 80;
+  var truncate = function(s, n) { return s.length > n ? s.substring(0, n) + '...' : s; };
+  switch (evt.type) {
+    case 'conversation_request': return d.message ? '"' + truncate(d.message, lim) + '"' : '';
+    case 'llm_inference': return (d.ms ? (d.ms / 1000).toFixed(1) + 's' : '') + (d.tools ? ' ' + d.tools + ' tool' + (d.tools > 1 ? 's' : '') : '') + (d.est_input_tokens ? ' ~' + formatTokens(d.est_input_tokens + d.est_output_tokens) + ' tok' : '');
+    case 'tts_timing': return (d.total_ms ? d.total_ms + 'ms' : '') + (d.chars ? ' ' + d.chars + ' chars' : '');
+    case 'tts_sentence': return d.text ? '"' + truncate(d.text, lim) + '"' : '';
+    case 'text_done': return d.chars ? d.chars + ' chars' : '';
+    case 'claw_agent_response': return d.ms ? d.ms + 'ms' : '';
+    case 'claw_agent_timeout': return d.timeout_ms ? 'timeout ' + (d.timeout_ms / 1000) + 's' : '';
+    case 'startup': return d.port ? 'port ' + d.port : '';
+    case 'ws_connect_failed': return d.reason || '';
+    case 'tool_start': {
+      var parts = [d.tool || '?'];
+      if (d.file_path) parts.push(d.file_path);
+      else if (d.path) parts.push(d.path);
+      if (d.command) parts.push(truncate(d.command, lim));
+      if (d.pattern) parts.push('pattern=' + truncate(d.pattern, lim));
+      if (d.query) parts.push('query=' + truncate(d.query, lim));
+      return parts.join(' ');
+    }
+    case 'tool_result': {
+      var parts = [(d.tool || '?') + ' done'];
+      if (d.file_path) parts.push(d.file_path);
+      else if (d.path) parts.push(d.path);
+      if (d.command) parts.push(truncate(d.command, lim));
+      if (d.pattern) parts.push('pattern=' + truncate(d.pattern, lim));
+      return parts.join(' ');
+    }
+    default: {
+      var s = JSON.stringify(d);
+      return s.length > 2 ? truncate(s, full ? 500 : 60) : '';
+    }
+  }
+}
+function filterEvents(events) {
+  if (currentFilter === 'all') return events;
+  var types = FILTER_MAP[currentFilter] || [];
+  return events.filter(function(e) { return types.indexOf(e.type) !== -1; });
+}
+
+// ============================================
+// TOP BAR + STATS
+// ============================================
+function updateTopBar() {
+  var clients = clientsData.clients || [];
+  var active = clients.filter(function(c) { var s = getStatusClass(c.lastActivity, c.callActive, c.callStartTs, c); return s === 'active' || s === 'recent'; }).length;
+  document.getElementById('activeClients').textContent = active;
+  document.getElementById('totalContainers').textContent = containersData.running || 0;
+  document.getElementById('eventsToday').textContent = summaryData.totalEventsToday || 0;
+  document.getElementById('lastUpdate').textContent = formatTime(lastFetchTime);
+}
+function updateStats() {
+  var sums = summaryData.clientSummaries || {};
+  var totals = { convos:0, llm:0, tts:0, errors:0, heartbeats:0, llmMs:[], ttsMs:[], estIn:0, estOut:0 };
+  Object.keys(sums).forEach(function(c) {
+    var tc = sums[c].typeCounts || {};
+    totals.convos += tc.conversation_request || 0;
+    totals.llm += (tc.llm_inference || 0) + (tc.claw_agent_response || 0);
+    totals.tts += (tc.tts_timing || 0);
+    totals.errors += (tc.claw_sigterm || 0) + (tc.empty_response || 0) + (tc.double_empty || 0) + (tc.gateway_failure || 0) + (tc.claw_agent_timeout || 0);
+    totals.heartbeats += (tc.claw_heartbeat || 0) + (tc.claw_health_monitor || 0);
+    totals.estIn += sums[c].estInputTokens || 0;
+    totals.estOut += sums[c].estOutputTokens || 0;
+  });
+  allGlobalEvents.forEach(function(e) {
+    if (e.type === 'llm_inference' && e.details && e.details.ms) totals.llmMs.push(e.details.ms);
+    if (e.type === 'tts_timing' && e.details && e.details.total_ms) totals.ttsMs.push(e.details.total_ms);
+  });
+  document.getElementById('statConvos').textContent = totals.convos;
+  document.getElementById('statLLM').textContent = totals.llm;
+  document.getElementById('statTTS').textContent = totals.tts;
+  document.getElementById('statErrors').textContent = totals.errors;
+  document.getElementById('statHeartbeats').textContent = totals.heartbeats;
+  var totalTokens = totals.estIn + totals.estOut;
+  document.getElementById('statTokens').textContent = totalTokens ? formatTokens(totalTokens) : '0';
+  document.getElementById('statTokenBreak').textContent = totalTokens ? formatTokens(totals.estIn) + ' in / ' + formatTokens(totals.estOut) + ' out' : '';
+  var llmAvg = totals.llmMs.length ? Math.round(totals.llmMs.reduce(function(a,b){return a+b},0) / totals.llmMs.length) : 0;
+  var ttsAvg = totals.ttsMs.length ? Math.round(totals.ttsMs.reduce(function(a,b){return a+b},0) / totals.ttsMs.length) : 0;
+  document.getElementById('statLLMAvg').textContent = llmAvg ? 'avg ' + (llmAvg / 1000).toFixed(1) + 's' : '';
+  document.getElementById('statTTSAvg').textContent = ttsAvg ? 'avg ' + ttsAvg + 'ms' : '';
+}
+
+// ============================================
+// RENDER CLIENT GRID
+// ============================================
+function renderClientGrid() {
+  var grid = document.getElementById('clientGrid');
+  var clients = clientsData.clients || [];
+  var containers = containersData.containers || [];
+  if (clients.length === 0) { grid.innerHTML = '<div class="no-data">No client data available.</div>'; return; }
+  var statusPriority = { active: 0, recent: 1, idle: 2, offline: 3 };
+  // Build set of clients that have running containers
+  var runningClients = {};
+  (containersData.containers || []).forEach(function(c) {
+    if (c.client && c.state === 'running') runningClients[c.client] = true;
+  });
+  clients.sort(function(a, b) {
+    // Suspended clients always at the bottom
+    var aSusp = a.suspended ? 1 : 0;
+    var bSusp = b.suspended ? 1 : 0;
+    if (aSusp !== bSusp) return aSusp - bSusp;
+    // Running containers above stopped
+    var aRun = runningClients[a.name] ? 0 : 1;
+    var bRun = runningClients[b.name] ? 0 : 1;
+    if (aRun !== bRun) return aRun - bRun;
+    // Then by status priority
+    var sa = getStatusClass(a.lastActivity, a.callActive, a.callStartTs, a);
+    var sb = getStatusClass(b.lastActivity, b.callActive, b.callStartTs, b);
+    var pa = statusPriority[sa] !== undefined ? statusPriority[sa] : 4;
+    var pb = statusPriority[sb] !== undefined ? statusPriority[sb] : 4;
+    if (pa !== pb) return pa - pb;
+    var ta = parseTs(a.lastHumanActivity || a.lastActivity) || 0;
+    var tb = parseTs(b.lastHumanActivity || b.lastActivity) || 0;
+    return tb - ta;
+  });
+  var html = '';
+  clients.forEach(function(client) {
+    var humanTs = client.lastHumanActivity || client.lastActivity;
+    var status = getStatusClass(humanTs, client.callActive, client.callStartTs, client);
+    var sessionCls = client.suspended ? 'session-suspended' : getSessionClass(status);
+    var clientContainers = containers.filter(function(c) { return c.client === client.name; });
+    var cs = (summaryData.clientSummaries || {})[client.name] || {};
+    var tc = cs.typeCounts || {};
+    var convos = tc.conversation_request || 0;
+    var llm = (tc.llm_inference || 0) + (tc.claw_agent_response || 0);
+    var tts = tc.tts_timing || 0;
+    var errors = (tc.claw_sigterm || 0) + (tc.empty_response || 0) + (tc.double_empty || 0) + (tc.claw_agent_timeout || 0);
+    var cardNoiseTypes = ['claw_agent_response', 'claw_heartbeat', 'claw_health_monitor', 'claw_listening', 'tool_start', 'tool_result'];
+    var allEvents = filterEvents(client.recentEvents || []);
+    var meaningful = allEvents.filter(function(e) { return cardNoiseTypes.indexOf(e.type) === -1; });
+    var events = (currentFilter === 'all' && meaningful.length > 0) ? meaningful : allEvents;
+
+    html += '<div class="client-card ' + sessionCls + '" onclick="openClientDetail(\'' + client.name + '\')">';
+    html += '<div class="card-header"><div class="client-name"><span class="status-dot ' + status + '"></span>' + escapeHtml(client.name);
+    if (client.suspended) html += ' <span class="suspended-badge">SLEEPING</span>';
+    else if (client.callActive && status === 'active') html += ' <span style="font-size:9px;color:var(--accent-green);font-family:var(--font-mono);animation:pulse 1.5s infinite">LIVE</span>';
+    html += '</div>';
+    html += '<div class="last-seen">' + timeAgo(humanTs) + '</div></div>';
+
+    if (clientContainers.length > 0) {
+      html += '<div class="card-containers">';
+      clientContainers.forEach(function(c) { html += '<span class="container-badge ' + (c.state === 'running' ? 'running' : 'stopped') + '">' + (c.type || c.name) + '</span>'; });
+      html += '</div>';
+    }
+    var clientTokens = (cs.estInputTokens || 0) + (cs.estOutputTokens || 0);
+    html += '<div class="card-stats">';
+    html += '<div class="card-stat">Convos <span>' + convos + '</span></div>';
+    html += '<div class="card-stat">LLM <span>' + llm + '</span></div>';
+    html += '<div class="card-stat">TTS <span>' + tts + '</span></div>';
+    if (clientTokens > 0) html += '<div class="card-stat" style="color:var(--accent-cyan)">Tok <span>~' + formatTokens(clientTokens) + '</span></div>';
+    if (errors > 0) html += '<div class="card-stat" style="color:var(--accent-orange)">Err <span>' + errors + '</span></div>';
+    html += '</div>';
+
+    html += '<div class="event-feed">';
+    if (events.length === 0) { html += '<div style="padding:8px 0;color:var(--text-muted);font-size:10px">No matching events</div>'; }
+    else { events.slice().reverse().forEach(function(evt) {
+      var detail = formatEventDetail(evt);
+      html += '<div class="event-row"><span class="event-time">' + extractTime(evt.ts) + '</span>';
+      html += '<span class="' + eventTypeBadgeClass(evt.type) + '">' + eventTypeLabel(evt.type) + '</span>';
+      if (detail) html += '<span class="event-detail">' + escapeHtml(detail) + '</span>';
+      html += '</div>';
+    }); }
+    html += '</div>';
+
+    if (client.lastUserMessage || client.lastAIResponse) {
+      html += '<div class="card-messages">';
+      if (client.lastUserMessage) html += '<div class="msg-row"><span class="msg-label user">USR</span><span class="msg-text">' + escapeHtml(client.lastUserMessage) + '</span></div>';
+      if (client.lastAIResponse) html += '<div class="msg-row"><span class="msg-label ai">AI</span><span class="msg-text">' + escapeHtml(client.lastAIResponse) + '</span></div>';
+      html += '</div>';
+    }
+    html += '</div>';
+  });
+  grid.innerHTML = html;
+}
+
+// ============================================
+// RENDER GLOBAL FEED
+// ============================================
+function renderGlobalFeed() {
+  var feed = document.getElementById('globalFeed');
+  var events = filterEvents(allGlobalEvents);
+  if (events.length === 0) { feed.innerHTML = '<div class="no-data">No events match current filter</div>'; return; }
+  var html = '';
+  events.slice(0, 100).forEach(function(evt) {
+    var detail = formatEventDetail(evt);
+    var clientCls = 'cl-' + (evt.client || '').replace(/[^a-z0-9-]/g, '');
+    html += '<div class="global-row">';
+    html += '<span class="event-time">' + extractTime(evt.ts) + '</span>';
+    html += '<span class="global-client ' + clientCls + '" onclick="event.stopPropagation();openClientDetail(\'' + escapeHtml(evt.client || '') + '\')">' + (evt.client || '?') + '</span>';
+    html += '<span class="' + eventTypeBadgeClass(evt.type) + '">' + eventTypeLabel(evt.type) + '</span>';
+    if (detail) html += '<span class="event-detail">' + escapeHtml(detail) + '</span>';
+    html += '</div>';
+  });
+  feed.innerHTML = html;
+}
+
+function setFilter(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  renderClientGrid();
+  renderGlobalFeed();
+}
+
+// ============================================
+// DETAIL PANEL — CLIENT VIEW
+// ============================================
+async function openClientDetail(clientName) {
+  detailOpen = true;
+  detailClientName = clientName;
+  detailCategory = null;
+  detailAutoScroll = true;
+  var panel = document.getElementById('detailPanel');
+  var body = document.getElementById('detailBody');
+  document.getElementById('detailTitle').innerHTML = '<span class="status-dot ' + getClientStatus(clientName) + '"></span> ' + escapeHtml(clientName) + ' <span style="font-size:10px;color:var(--text-muted);font-family:var(--font-mono)">LIVE</span>';
+  document.getElementById('detailSubtitle').textContent = clientName + '.jam-bot.com — Live Event Stream (auto-refreshing)';
+  panel.classList.add('open');
+  body.innerHTML = '<div class="detail-loading"><span class="spinner"></span>Loading events for ' + escapeHtml(clientName) + '...</div>';
+
+  try {
+    var eventsRes = await fetchEvents({ client: clientName, limit: 500 });
+    var events = eventsRes.events || [];
+    var containers = (containersData.containers || []).filter(function(c) { return c.client === clientName; });
+    var client = (clientsData.clients || []).find(function(c) { return c.name === clientName; }) || {};
+    var cs = (summaryData.clientSummaries || {})[clientName] || {};
+    var tc = cs.typeCounts || {};
+
+    var html = '';
+
+    // Last messages
+    if (client.lastUserMessage || client.lastAIResponse) {
+      html += '<div class="detail-section"><div class="detail-section-title">Last Conversation</div>';
+      html += '<div class="detail-messages">';
+      if (client.lastUserMessage) html += '<div class="detail-msg"><span class="dm-label user">USER</span><span class="dm-text">' + escapeHtml(client.lastUserMessage) + '</span></div>';
+      if (client.lastAIResponse) html += '<div class="detail-msg"><span class="dm-label ai">AI</span><span class="dm-text">' + escapeHtml(client.lastAIResponse) + '</span></div>';
+      html += '</div></div>';
+    }
+
+    // Containers
+    if (containers.length > 0) {
+      html += '<div class="detail-section"><div class="detail-section-title">Containers</div><div class="detail-containers">';
+      containers.forEach(function(c) {
+        html += '<div class="detail-container-card ' + (c.state === 'running' ? 'running' : 'stopped') + '">';
+        html += '<div class="dc-name">' + escapeHtml(c.name) + '</div>';
+        html += '<div class="dc-status">' + escapeHtml(c.status) + '</div>';
+        html += '</div>';
+      });
+      html += '</div></div>';
+    }
+
+    // Stats
+    html += '<div class="detail-section"><div class="detail-section-title">Today\'s Stats</div>';
+    html += '<div class="detail-stats-grid">';
+    html += statCard(tc.conversation_request || 0, 'Conversations', '');
+    html += statCard((tc.llm_inference || 0) + (tc.claw_agent_response || 0), 'LLM Calls', avgFromEvents(events, 'llm_inference', 'ms'));
+    html += statCard(tc.tts_timing || 0, 'TTS Calls', avgFromEvents(events, 'tts_timing', 'total_ms'));
+    html += statCard((tc.empty_response || 0) + (tc.double_empty || 0), 'Empty Responses', '');
+    html += statCard(tc.gateway_start || 0, 'Gateway Starts', '');
+    html += statCard(tc.claw_sigterm || 0, 'SIGTERMs', '');
+    html += statCard(tc.startup || 0, 'Startups', '');
+    html += statCard(client.eventCount || 0, 'Total Events (all time)', '');
+    html += '</div></div>';
+
+    // Full event log — newest first
+    var reversedEvents = events.slice().reverse();
+    html += '<div class="detail-section"><div class="detail-section-title">Event Log (' + events.length + ' events) — newest first</div>';
+    html += '<div class="detail-event-log">';
+    if (reversedEvents.length === 0) {
+      html += '<div class="no-data">No events found</div>';
+    } else {
+      reversedEvents.forEach(function(evt) {
+        var detail = formatEventDetail(evt, true);
+        html += '<div class="detail-event-row">';
+        html += '<span class="de-time">' + extractDateTime(evt.ts) + '</span>';
+        html += '<span class="' + eventTypeBadgeClass(evt.type) + '">' + eventTypeLabel(evt.type) + '</span>';
+        html += '<span class="de-detail full-text">' + (detail ? escapeHtml(detail) : '') + '</span>';
+        html += '</div>';
+      });
+    }
+    html += '</div></div>';
+    body.innerHTML = html;
+  } catch (err) {
+    body.innerHTML = '<div class="no-data">Error loading data: ' + escapeHtml(err.message) + '</div>';
+  }
+}
+
+// ============================================
+// DETAIL PANEL — AUTO-REFRESH CLIENT VIEW
+// ============================================
+async function refreshClientDetail(clientName) {
+  try {
+    var eventsRes = await fetchEvents({ client: clientName, limit: 500 });
+    var events = eventsRes.events || [];
+    var client = (clientsData.clients || []).find(function(c) { return c.name === clientName; }) || {};
+    var cs = (summaryData.clientSummaries || {})[clientName] || {};
+
+    // Update title status dot
+    document.getElementById('detailTitle').innerHTML = '<span class="status-dot ' + getClientStatus(clientName) + '"></span> ' + escapeHtml(clientName) + (client.callActive ? ' <span style="font-size:10px;color:var(--accent-green);font-family:var(--font-mono);animation:pulse 1.5s infinite">LIVE</span>' : ' <span style="font-size:10px;color:var(--text-muted);font-family:var(--font-mono)">LIVE</span>');
+
+    // Update last messages
+    var msgEl = document.querySelector('.detail-messages');
+    if (msgEl) {
+      var mhtml = '';
+      if (client.lastUserMessage) mhtml += '<div class="detail-msg"><span class="dm-label user">USER</span><span class="dm-text">' + escapeHtml(client.lastUserMessage) + '</span></div>';
+      if (client.lastAIResponse) mhtml += '<div class="detail-msg"><span class="dm-label ai">AI</span><span class="dm-text">' + escapeHtml(client.lastAIResponse) + '</span></div>';
+      msgEl.innerHTML = mhtml;
+    }
+
+    // Update event log — newest first
+    var logEl = document.querySelector('.detail-event-log');
+    if (logEl) {
+      var wasAtTop = logEl.scrollTop < 50;
+      var prevCount = logEl.querySelectorAll('.detail-event-row').length;
+      var reversedEvents = events.slice().reverse();
+      var lhtml = '';
+      reversedEvents.forEach(function(evt) {
+        var detail = formatEventDetail(evt, true);
+        lhtml += '<div class="detail-event-row">';
+        lhtml += '<span class="de-time">' + extractDateTime(evt.ts) + '</span>';
+        lhtml += '<span class="' + eventTypeBadgeClass(evt.type) + '">' + eventTypeLabel(evt.type) + '</span>';
+        lhtml += '<span class="de-detail full-text">' + (detail ? escapeHtml(detail) : '') + '</span>';
+        lhtml += '</div>';
+      });
+      logEl.innerHTML = lhtml;
+      // Update event count in section title
+      var titleEl = logEl.parentElement.querySelector('.detail-section-title');
+      if (titleEl) titleEl.textContent = 'Event Log (' + events.length + ' events) — newest first, auto-refreshing';
+      // Auto-scroll to top if user was at top or new events arrived
+      if (wasAtTop || events.length > prevCount) {
+        logEl.scrollTop = 0;
+      }
+    }
+  } catch (err) {
+    console.error('Detail refresh error:', err);
+  }
+}
+
+// ============================================
+// DETAIL PANEL — EVENTS/CATEGORY VIEW
+// ============================================
+async function openEventsDetail(category, title) {
+  detailOpen = true;
+  var panel = document.getElementById('detailPanel');
+  var body = document.getElementById('detailBody');
+  document.getElementById('detailTitle').textContent = title;
+  document.getElementById('detailSubtitle').textContent = 'All clients — today\'s ' + title.toLowerCase();
+  panel.classList.add('open');
+  body.innerHTML = '<div class="detail-loading"><span class="spinner"></span>Loading...</div>';
+
+  try {
+    // Use already-fetched data for speed, fetch more if needed
+    var events = allGlobalEvents.slice();
+
+    if (category === 'active') {
+      // Show list of active clients with their details
+      var clients = clientsData.clients || [];
+      var html = '<div class="detail-section">';
+      html += '<div class="detail-stats-grid">';
+      clients.forEach(function(c) {
+        var humanTs = c.lastHumanActivity || c.lastActivity;
+        var status = getStatusClass(humanTs, c.callActive, c.callStartTs, c);
+        if (status === 'active' || status === 'recent') {
+          html += '<div class="detail-stat-card" style="cursor:pointer;border-color:' + (status === 'active' ? 'var(--accent-green)' : 'rgba(234,179,8,0.45)') + '" onclick="openClientDetail(\'' + c.name + '\')">';
+          html += '<div class="ds-val" style="color:' + (status === 'active' ? 'var(--accent-green)' : 'var(--accent-yellow)') + '">' + escapeHtml(c.name) + '</div>';
+          html += '<div class="ds-label">' + timeAgo(humanTs) + '</div>';
+          if (c.lastUserMessage) html += '<div class="ds-sub">"' + escapeHtml(c.lastUserMessage.substring(0, 40)) + '"</div>';
+          html += '</div>';
+        }
+      });
+      html += '</div></div>';
+
+      // Also show recent conversation events
+      html += '<div class="detail-section"><div class="detail-section-title">Recent Conversation Events</div>';
+      html += buildEventLog(events.filter(function(e) { return e.type === 'conversation_request'; }).slice(0, 100));
+      html += '</div>';
+      body.innerHTML = html;
+      return;
+    }
+
+    // Filter by category
+    var types = FILTER_MAP[category] || null;
+    var filtered = types ? events.filter(function(e) { return types.indexOf(e.type) !== -1; }) : events;
+
+    // Per-client breakdown
+    var byClient = {};
+    filtered.forEach(function(e) {
+      var c = e.client || '?';
+      if (!byClient[c]) byClient[c] = { count: 0, events: [] };
+      byClient[c].count++;
+      if (byClient[c].events.length < 20) byClient[c].events.push(e);
+    });
+
+    var html = '';
+
+    // Summary cards per client
+    html += '<div class="detail-section"><div class="detail-section-title">Breakdown by Client</div>';
+    html += '<div class="detail-stats-grid">';
+    var sortedClients = Object.keys(byClient).sort(function(a, b) { return byClient[b].count - byClient[a].count; });
+    sortedClients.forEach(function(c) {
+      html += '<div class="detail-stat-card" style="cursor:pointer" onclick="openClientDetail(\'' + c + '\')">';
+      html += '<div class="ds-val">' + byClient[c].count + '</div>';
+      html += '<div class="ds-label">' + escapeHtml(c) + '</div></div>';
+    });
+    html += '</div></div>';
+
+    // Full event log
+    html += '<div class="detail-section"><div class="detail-section-title">All ' + title + ' Events (' + filtered.length + ')</div>';
+    html += buildEventLog(filtered.slice(0, 200), true);
+    html += '</div>';
+    body.innerHTML = html;
+  } catch (err) {
+    body.innerHTML = '<div class="no-data">Error: ' + escapeHtml(err.message) + '</div>';
+  }
+}
+
+// ============================================
+// DETAIL HELPERS
+// ============================================
+function closeDetail() {
+  detailOpen = false;
+  detailClientName = null;
+  detailCategory = null;
+  document.getElementById('detailPanel').classList.remove('open');
+  renderClientGrid();
+  renderGlobalFeed();
+}
+
+function getClientStatus(name) {
+  var c = (clientsData.clients || []).find(function(cl) { return cl.name === name; });
+  return c ? getStatusClass(c.lastHumanActivity || c.lastActivity, c.callActive, c.callStartTs, c) : 'offline';
+}
+
+function statCard(val, label, sub) {
+  return '<div class="detail-stat-card"><div class="ds-val">' + val + '</div><div class="ds-label">' + label + '</div>' + (sub ? '<div class="ds-sub">' + sub + '</div>' : '') + '</div>';
+}
+
+function avgFromEvents(events, type, field) {
+  var vals = [];
+  events.forEach(function(e) {
+    if (e.type === type && e.details && e.details[field]) vals.push(e.details[field]);
+  });
+  if (!vals.length) return '';
+  var avg = Math.round(vals.reduce(function(a, b) { return a + b; }, 0) / vals.length);
+  return 'avg ' + (avg > 1000 ? (avg / 1000).toFixed(1) + 's' : avg + 'ms');
+}
+
+function buildEventLog(events, showClient) {
+  if (!events.length) return '<div class="detail-event-log"><div class="no-data">No events</div></div>';
+  // Show newest first
+  var sorted = events.slice().sort(function(a,b) { return (b.ts || '').localeCompare(a.ts || ''); });
+  var html = '<div class="detail-event-log">';
+  sorted.forEach(function(evt) {
+    var detail = formatEventDetail(evt, true);
+    var clientCls = 'cl-' + (evt.client || '').replace(/[^a-z0-9-]/g, '');
+    html += '<div class="detail-event-row">';
+    html += '<span class="de-time">' + extractDateTime(evt.ts) + '</span>';
+    if (showClient) html += '<span class="de-client ' + clientCls + '" onclick="event.stopPropagation();openClientDetail(\'' + escapeHtml(evt.client || '') + '\')" style="cursor:pointer">' + (evt.client || '?') + '</span>';
+    html += '<span class="' + eventTypeBadgeClass(evt.type) + '">' + eventTypeLabel(evt.type) + '</span>';
+    html += '<span class="de-detail full-text">' + (detail ? escapeHtml(detail) : '') + '</span>';
+    html += '</div>';
+  });
+  html += '</div>';
+  return html;
+}
+
+// Keyboard shortcut — Escape closes detail
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && detailOpen) closeDetail(); });
+
+// ============================================
+// INIT
+// ============================================
+fetchAll();
+setInterval(fetchAll, refreshInterval);
+</script>
+</body>
+</html>

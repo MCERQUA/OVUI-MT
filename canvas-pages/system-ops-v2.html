@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Operations</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root {
+  --bg:#06070b; --surface:#0c0d14; --card:#111420; --border:#1a1f30;
+  --accent:#3b82f6; --cyan:#06b6d4; --green:#22c55e; --green-glow:rgba(34,197,94,0.25);
+  --green-soft:rgba(34,197,94,0.06); --red:#ef4444; --orange:#f97316;
+  --orange-soft:rgba(249,115,22,0.1); --text:#e2e8f0; --text-sec:#94a3b8;
+  --text-dim:#586580; --mono:'SF Mono','Fira Code','Cascadia Code',monospace;
+}
+html,body{height:100%;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.4;overflow-y:auto;overflow-x:hidden}
+
+/* ── Topbar ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:linear-gradient(180deg,#0b0d16,var(--bg));border-bottom:1px solid var(--border)}
+.topbar h1{font-size:17px;font-weight:700;background:linear-gradient(135deg,#e2e8f0,#94a3b8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.chips{display:flex;gap:6px}
+.chip{padding:4px 11px;background:var(--card);border:1px solid var(--border);border-radius:16px;font-size:11px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.chip b{font-weight:700;color:var(--text)} .chip b.on{color:var(--green)} .chip span{color:var(--text-dim)}
+.clk{font-family:var(--mono);text-align:right}
+.clk-t{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.5px}
+.clk-s{font-size:10px;color:var(--text-dim)}
+
+/* ── Page layout: grid that sizes to viewport ── */
+.page{display:grid;grid-template-columns:1fr 1.6fr;grid-template-rows:auto auto auto auto;gap:10px 14px;padding:16px 20px 0}
+
+/* ── Section label ── */
+.sl{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.7px;margin-bottom:7px;display:flex;align-items:center;gap:8px}
+.sl .ln{flex:1;height:1px;background:var(--border)}
+.sl .sub{font-weight:400;text-transform:none;letter-spacing:0;opacity:.5}
+
+/* ── Card ── */
+.cd{background:var(--card);border:1px solid var(--border);border-radius:7px;padding:10px 12px;position:relative;transition:border-color .4s,background .4s}
+.cd.fire{border-color:var(--green);background:linear-gradient(180deg,var(--green-soft),var(--card))}
+.cd.fire::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--green);border-radius:7px 7px 0 0;animation:bpulse 2s infinite}
+@keyframes bpulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ── Dot ── */
+.dt{display:inline-block;width:6px;height:6px;border-radius:50%;vertical-align:middle;flex-shrink:0}
+.dt.idle{background:var(--text-dim);opacity:.3} .dt.on{background:var(--green)} .dt.err{background:var(--red)}
+.dt.fire{background:var(--green);box-shadow:0 0 8px var(--green-glow);animation:dg 1.5s infinite}
+@keyframes dg{0%,100%{opacity:1;box-shadow:0 0 8px var(--green-glow)}50%{opacity:.5;box-shadow:0 0 3px var(--green-glow)}}
+
+/* ── Card innards ── */
+.cd-r{display:flex;justify-content:space-between;align-items:flex-start}
+.cd-n{font-size:12px;font-weight:600}
+.cd-f{font-size:10px;color:var(--cyan);font-family:var(--mono);margin-top:1px}
+.cd-m{display:flex;justify-content:space-between;font-size:10px;margin-top:5px}
+.cd-st{font-weight:500} .cd-st.run{color:var(--green)} .cd-st.off{color:var(--text-dim)}
+.cd-ag{color:var(--text-dim)}
+
+/* ── Grids ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.g8{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+
+/* ── Service badges ── */
+.svw{display:flex;flex-wrap:wrap;gap:5px}
+.sv{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;background:var(--card);border:1px solid var(--border);border-radius:14px;font-size:10px;color:var(--text-sec)}
+.sv.ok{border-color:rgba(34,197,94,.12)}
+
+/* ── Client col ── */
+.cl{background:var(--card);border:1px solid var(--border);border-radius:7px;padding:8px 4px;text-align:center;transition:border-color .3s}
+.cl.glow{border-color:rgba(34,197,94,.35)}
+.cl-n{font-size:10px;font-weight:700;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg{display:inline-block;font-size:8px;font-weight:600;padding:1px 5px;border-radius:6px;margin:1px}
+.tg.r{background:rgba(59,130,246,.12);color:var(--accent)} .tg.w{background:var(--orange-soft);color:var(--orange)}
+.tg.pulse{animation:tp 1.5s infinite} .tg.r.pulse{background:rgba(59,130,246,.3)} .tg.w.pulse{background:rgba(249,115,22,.25)}
+@keyframes tp{0%,100%{opacity:1}50%{opacity:.4}}
+.cl-t{font-size:8px;color:var(--text-dim);font-family:var(--mono);margin-top:2px}
+.cl-d{display:flex;gap:3px;justify-content:center;margin-top:4px}
+.cl-d .dt{width:5px;height:5px}
+
+/* ── Timeline ── */
+.tlx{background:var(--card);border:1px solid var(--border);border-radius:7px;padding:10px 14px;grid-column:1/-1}
+.tl-l{display:flex;justify-content:space-between;font-size:9px;color:var(--text-dim);font-family:var(--mono);margin-bottom:2px}
+.tl-b{position:relative;height:24px;background:var(--surface);border-radius:4px;overflow:visible}
+.tl-m{position:absolute;top:0;height:100%;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:600;color:rgba(255,255,255,.6);overflow:hidden;white-space:nowrap;padding:0 3px;background:rgba(59,130,246,.18);border-left:2px solid var(--accent)}
+.tl-m.hot{background:rgba(34,197,94,.25);border-left-color:var(--green)}
+.tl-nw{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red);left:0;z-index:5}
+.tl-nw::before{content:'NOW';position:absolute;top:-13px;left:-9px;font-size:7px;color:var(--red);font-weight:700}
+
+/* ── Feed (below fold, peeks up) ── */
+.feed-sec{grid-column:1/-1;padding-bottom:20px}
+.feed-p{background:var(--card);border:1px solid var(--border);border-radius:7px;overflow:hidden}
+.feed-h{padding:7px 12px;font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+.fr{display:grid;grid-template-columns:50px 1fr auto;gap:8px;padding:5px 12px;font-size:11px;border-bottom:1px solid rgba(26,31,46,.4);align-items:center}
+.fr:last-child{border-bottom:none}
+.fr-t{color:var(--text-dim);font-family:var(--mono);font-size:10px}
+.fr-n{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr-n.hot{color:var(--green)}
+.fr-a{color:var(--text-dim);font-size:9px;text-align:right;white-space:nowrap}
+
+@media(max-width:800px){.page{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,1fr)}.g8{grid-template-columns:repeat(4,1fr)}.chips{display:none}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>System Operations</h1>
+  <div class="chips">
+    <div class="chip"><b id="xF">0</b><span>firing</span></div>
+    <div class="chip"><b id="xS">-</b><span>services</span></div>
+    <div class="chip"><b id="xC">-</b><span>containers</span></div>
+    <div class="chip"><b id="xJ">-</b><span>crons</span></div>
+  </div>
+  <div class="clk">
+    <div class="clk-t" id="ck">--:--:--</div>
+    <div class="clk-s"><span id="ckl">Toronto</span> &middot; <span id="cku">UTC --:--</span></div>
+  </div>
+</div>
+
+<div class="page">
+  <!-- R1 left: Nightly -->
+  <div>
+    <div class="sl">Nightly Pipeline <span class="sub">3:30-5:35 AM</span><span class="ln"></span></div>
+    <div class="g2" id="dN"></div>
+  </div>
+  <!-- R1 right: Continuous -->
+  <div>
+    <div class="sl">Continuous Monitoring<span class="ln"></span></div>
+    <div class="g4" id="dC"></div>
+  </div>
+  <!-- R2 left: Services -->
+  <div>
+    <div class="sl">Services<span class="ln"></span></div>
+    <div class="svw" id="dS"></div>
+  </div>
+  <!-- R2 right: Client Crons -->
+  <div>
+    <div class="sl">Client Crons <span class="sub">R=Reflection W=Watchdog</span><span class="ln"></span></div>
+    <div class="g8" id="dL"></div>
+  </div>
+  <!-- R3: Timeline full width -->
+  <div class="tlx">
+    <div class="tl-l" id="tL"></div>
+    <div class="tl-b" id="tB"></div>
+  </div>
+  <!-- R4: Feed full width (peeks above fold) -->
+  <div class="feed-sec">
+    <div class="sl">Recent Activity<span class="ln"></span></div>
+    <div class="feed-p">
+      <div class="feed-h">System &middot; Last Run</div>
+      <div id="dF"><div style="padding:14px;text-align:center;color:var(--text-dim);font-size:11px">Loading...</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var NY=[
+  {n:'Session Report',t:'3:30 AM',l:'nightly-report',d:60},
+  {n:'Backup',t:'4:00 AM',l:'backup',d:300},
+  {n:'Agent Snapshots',t:'4:30 AM',l:'agent-snapshots',d:60},
+  {n:'Reflections',t:'5:00-5:35',l:null,d:300}
+];
+var CO=[
+  {n:'Container Status',f:'1 min',l:'container-status',d:5},
+  {n:'Watchdog',f:'2 min',l:'watchdog',d:10},
+  {n:'Health Monitor',f:'5 min',l:'health-monitor',d:30},
+  {n:'Game Catalog',f:'5 min',l:'game-catalog',d:3},
+  {n:'Idle Suspend',f:'5 min',l:'idle-suspend',d:10},
+  {n:'Build Watcher',f:'5 min',l:null,d:1},
+  {n:'Usage Costs',f:'30 min',l:'usage-costs',d:5},
+  {n:'SRC Calls',f:'30 min',l:'src-call-processor',d:30}
+];
+var SV=[
+  {i:'jambot-dashboard',n:'Dashboard'},{i:'jambot-devsite-watcher',n:'DevSite Watcher'},
+  {i:'jambot-game-server',n:'Game Server'},{i:'jambot-session-monitor',n:'Session Monitor'},
+  {i:'jambot-session-watchdog',n:'Watchdog'},{i:'jambot-social-dashboard',n:'Social API'},
+  {i:'jambot-wakeup',n:'Wakeup'}
+];
+var CL=[
+  {n:'test-dev',rm:0,wd:1,wm:0},{n:'nick',rm:5},{n:'josh',rm:10,wd:1,wm:10},{n:'src',rm:15},
+  {n:'ica',rm:20},{n:'dsf',rm:25},{n:'foamology',rm:30},{n:'mike',rm:35}
+];
+
+var D=null,FC=0;
+function $(i){return document.getElementById(i)}
+function p(n){return n<10?'0'+n:''+n}
+function esc(s){var e=document.createElement('div');e.textContent=s;return e.innerHTML}
+function tNow(){return new Date(new Date().toLocaleString('en-US',{timeZone:'America/Toronto'}))}
+function ago(e){if(!e)return'--';var d=Math.floor(Date.now()/1000)-e;if(d<0)d=0;if(d<60)return d+'s ago';if(d<3600)return Math.floor(d/60)+'m ago';if(d<86400)return Math.floor(d/3600)+'h ago';return Math.floor(d/86400)+'d ago'}
+
+// Firing = log modified within last max(duration,10) seconds ONLY
+function isF(lk,dur){if(!D||!lk||!D.logMtimes||!D.logMtimes[lk])return false;return(D.epoch-D.logMtimes[lk])<=Math.max(dur,10)}
+function lr(lk){if(!D||!lk||!D.logMtimes||!D.logMtimes[lk])return'--';return ago(D.logMtimes[lk])}
+
+function mk(name,sched,lk,dur){
+  var f=isF(lk,dur);if(f)FC++;
+  return'<div class="cd'+(f?' fire':'')+'"><div class="cd-r"><span class="cd-n">'+esc(name)+'</span><span class="dt '+(f?'fire':'idle')+'"></span></div><div class="cd-f">'+esc(sched)+'</div><div class="cd-m"><span class="cd-st '+(f?'run':'off')+'">'+(f?'Running':'Idle')+'</span><span class="cd-ag">'+lr(lk)+'</span></div></div>';
+}
+
+function rN(){var h='';NY.forEach(function(j){h+=mk(j.n,j.t,j.l,j.d)});$('dN').innerHTML=h}
+function rC(){var h='';CO.forEach(function(j){h+=mk(j.n,j.f,j.l,j.d)});$('dC').innerHTML=h}
+function rS(){
+  var h='',ac=0;
+  SV.forEach(function(s){var st=D&&D.services?D.services[s.i]:'?';var ok=st==='active';if(ok)ac++;h+='<div class="sv'+(ok?' ok':'')+'"><span class="dt '+(ok?'on':'err')+'"></span>'+esc(s.n)+'</div>'});
+  $('dS').innerHTML=h;$('xS').textContent=ac+'/'+SV.length;
+}
+function rL(){
+  var h='',now=new Date(),uh=now.getUTCHours(),um=now.getUTCMinutes();
+  CL.forEach(function(c){
+    var rf=(uh===9&&um===c.rm),wf=c.wd&&(uh%2===0&&um===c.wm);
+    if(rf)FC++;if(wf)FC++;
+    var cts=[];
+    if(D&&D.containers){var oc=D.containers['openclaw-'+c.n],ov=D.containers['openvoiceui-'+c.n];if(oc)cts.push(oc==='running');if(ov)cts.push(ov==='running')}
+    h+='<div class="cl'+((rf||wf)?' glow':'')+'"><div class="cl-n">'+esc(c.n)+'</div><span class="tg r'+(rf?' pulse':'')+'">R</span>';
+    if(c.wd)h+=' <span class="tg w'+(wf?' pulse':'')+'">W</span>';
+    h+='<div class="cl-t">5:'+p(c.rm)+'</div>';
+    if(cts.length){h+='<div class="cl-d">';cts.forEach(function(ok){h+='<span class="dt '+(ok?'on':'err')+'"></span>'});h+='</div>'}
+    h+='</div>';
+  });
+  $('dL').innerHTML=h;
+}
+function rT(){
+  var t=tNow(),sh=t.getHours(),nm=sh*60+t.getMinutes();
+  $('tL').innerHTML='<span>Now</span><span>+6h</span><span>+12h</span><span>+18h</span><span>+24h</span>';
+  var m='',tasks=[{l:'Report',h:3,m:30,d:2},{l:'Backup',h:4,m:0,d:8},{l:'Snaps',h:4,m:30,d:2},{l:'Reflect',h:5,m:0,d:40}];
+  tasks.forEach(function(tk){var tm=tk.h*60+tk.m,diff=tm-nm;if(diff<0)diff+=1440;var left=(diff/1440)*100,w=Math.max(2,(tk.d/1440)*100);m+='<div class="tl-m'+(diff<tk.d?' hot':'')+'" style="left:'+left+'%;width:'+w+'%">'+tk.l+'</div>'});
+  m+='<div class="tl-nw"></div>';$('tB').innerHTML=m;
+}
+function rF(){
+  if(!D||!D.logMtimes)return;
+  var rows=[];
+  Object.keys(D.logMtimes).forEach(function(k){var mt=D.logMtimes[k];var d=new Date(mt*1000);var tor=new Date(d.toLocaleString('en-US',{timeZone:'America/Toronto'}));rows.push({t:p(tor.getHours())+':'+p(tor.getMinutes()),ep:mt,n:k,age:D.epoch-mt})});
+  rows.sort(function(a,b){return b.ep-a.ep});
+  var h='';rows.forEach(function(r){h+='<div class="fr"><span class="fr-t">'+r.t+'</span><span class="fr-n'+(r.age<60?' hot':'')+'">'+esc(r.n)+'</span><span class="fr-a">'+ago(r.ep)+'</span></div>'});
+  $('dF').innerHTML=h;
+}
+function stats(){
+  $('xF').textContent=FC;$('xF').className=FC>0?'on':'';
+  var cc=0;if(D&&D.containers)Object.values(D.containers).forEach(function(s){if(s==='running')cc++});$('xC').textContent=cc;
+  var cr=NY.length+CO.length+CL.length;CL.forEach(function(c){if(c.wd)cr++});$('xJ').textContent=cr;
+}
+function clk(){var t=tNow(),u=new Date();$('ck').textContent=p(t.getHours())+':'+p(t.getMinutes())+':'+p(t.getSeconds());$('cku').textContent='UTC '+p(u.getUTCHours())+':'+p(u.getUTCMinutes())}
+function render(){FC=0;rN();rC();rS();rL();rT();rF();stats()}
+function load(){
+  var urls=['/pages/_data/system-ops.json','/_data/system-ops.json'];
+  function go(i){if(i>=urls.length){render();return}(window.authFetch||fetch)(urls[i]).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){D=d;render()}).catch(function(){go(i+1)})}
+  go(0);
+}
+clk();setInterval(clk,1000);load();setInterval(load,10000);
+})();
+</script>
+</body>
+</html>

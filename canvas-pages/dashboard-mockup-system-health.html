@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Mockup — System Health</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    background: #0a0e17;
+    color: #c8d6e5;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 220px;
+    background: #0d1220;
+    border-right: 1px solid #1a2236;
+    padding: 20px 0;
+    z-index: 10;
+  }
+  .sidebar-logo {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid #1a2236;
+    margin-bottom: 12px;
+  }
+  .sidebar-logo h2 {
+    font-size: 16px;
+    color: #00d4aa;
+    letter-spacing: 1px;
+  }
+  .sidebar-logo span {
+    font-size: 10px;
+    color: #556;
+    display: block;
+    margin-top: 2px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    color: #556;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+  }
+  .nav-item:hover { color: #c8d6e5; background: #111827; }
+  .nav-item.active {
+    color: #00d4aa;
+    background: #0a1a2e;
+    border-left-color: #00d4aa;
+  }
+  .nav-icon { width: 16px; text-align: center; font-size: 14px; }
+
+  /* Main */
+  .main {
+    margin-left: 220px;
+    padding: 24px;
+  }
+
+  /* Header */
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .page-header h1 {
+    font-size: 22px;
+    color: #fff;
+    font-weight: 600;
+  }
+  .header-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #0d2818;
+    border: 1px solid #1a4d2e;
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 11px;
+    color: #00d4aa;
+  }
+  .pulse {
+    width: 8px; height: 8px;
+    background: #00d4aa;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,212,170,0.4); }
+    50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(0,212,170,0); }
+  }
+
+  /* System Gauges */
+  .gauge-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .gauge-card {
+    background: #111827;
+    border: 1px solid #1a2236;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .gauge-label {
+    font-size: 11px;
+    color: #556;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+  .gauge-ring {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    margin: 0 auto 12px;
+  }
+  .gauge-ring svg {
+    width: 100px;
+    height: 100px;
+    transform: rotate(-90deg);
+  }
+  .gauge-ring .bg {
+    fill: none;
+    stroke: #1a2236;
+    stroke-width: 8;
+  }
+  .gauge-ring .fg {
+    fill: none;
+    stroke-width: 8;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s ease;
+  }
+  .gauge-value {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .gauge-detail {
+    font-size: 11px;
+    color: #667;
+  }
+  .green .fg { stroke: #00d4aa; }
+  .yellow .fg { stroke: #f0c040; }
+  .orange .fg { stroke: #f08c40; }
+  .red .fg { stroke: #f04040; }
+
+  /* Container Grid */
+  .section-title {
+    font-size: 14px;
+    color: #fff;
+    font-weight: 600;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title .count {
+    background: #1a2236;
+    color: #667;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .container-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .container-card {
+    background: #111827;
+    border: 1px solid #1a2236;
+    border-radius: 10px;
+    padding: 16px;
+    transition: border-color 0.2s;
+  }
+  .container-card:hover { border-color: #2a3a56; }
+  .container-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .container-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .status-dot.healthy { background: #00d4aa; }
+  .status-dot.warning { background: #f0c040; }
+  .status-dot.down { background: #f04040; }
+  .container-type {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .type-voiceui {
+    background: #1a1a3e;
+    color: #7c7cff;
+  }
+  .type-openclaw {
+    background: #1a2e1a;
+    color: #7cff7c;
+  }
+  .type-tts {
+    background: #2e1a2e;
+    color: #ff7cff;
+  }
+  .container-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .cstat {
+    text-align: center;
+  }
+  .cstat-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+  }
+  .cstat-label {
+    font-size: 9px;
+    color: #556;
+    text-transform: uppercase;
+  }
+  .container-bar {
+    height: 4px;
+    background: #1a2236;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .container-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.5s;
+  }
+  .container-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #445;
+  }
+  .container-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .action-btn {
+    padding: 4px 10px;
+    background: #1a2236;
+    border: 1px solid #2a3a56;
+    border-radius: 6px;
+    color: #889;
+    font-size: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .action-btn:hover { color: #fff; border-color: #3a5a86; }
+  .action-btn.danger:hover { color: #f04040; border-color: #f04040; }
+  .action-btn.primary:hover { color: #00d4aa; border-color: #00d4aa; }
+
+  /* Two-Column Layout */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  /* Docker Log Viewer */
+  .log-panel {
+    background: #111827;
+    border: 1px solid #1a2236;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .log-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid #1a2236;
+    background: #0d1220;
+  }
+  .log-header h3 {
+    font-size: 12px;
+    color: #fff;
+    font-weight: 600;
+  }
+  .log-tabs {
+    display: flex;
+    gap: 4px;
+  }
+  .log-tab {
+    padding: 3px 10px;
+    background: transparent;
+    border: 1px solid #1a2236;
+    border-radius: 6px;
+    color: #556;
+    font-size: 10px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .log-tab.active {
+    background: #1a2236;
+    color: #00d4aa;
+    border-color: #00d4aa;
+  }
+  .log-content {
+    padding: 12px;
+    max-height: 260px;
+    overflow-y: auto;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .log-line {
+    display: flex;
+    gap: 8px;
+  }
+  .log-time { color: #445; min-width: 70px; }
+  .log-level {
+    min-width: 45px;
+    font-weight: 600;
+    font-size: 10px;
+    padding: 0 4px;
+  }
+  .log-level.info { color: #4ca8ff; }
+  .log-level.warn { color: #f0c040; }
+  .log-level.error { color: #f04040; }
+  .log-level.debug { color: #667; }
+  .log-msg { color: #aab; }
+
+  /* Keep-Alive Timeline */
+  .keepalive-panel {
+    background: #111827;
+    border: 1px solid #1a2236;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .ka-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid #1a2236;
+    background: #0d1220;
+  }
+  .ka-header h3 {
+    font-size: 12px;
+    color: #fff;
+    font-weight: 600;
+  }
+  .ka-uptime {
+    font-size: 11px;
+    color: #00d4aa;
+  }
+  .ka-content {
+    padding: 12px;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .ka-event {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid #0d1220;
+  }
+  .ka-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+  .ka-dot.ok { background: #00d4aa; }
+  .ka-dot.restart { background: #f0c040; }
+  .ka-dot.fail { background: #f04040; }
+  .ka-dot.recovery { background: #4ca8ff; }
+  .ka-detail {
+    flex: 1;
+  }
+  .ka-detail .ka-msg {
+    font-size: 12px;
+    color: #c8d6e5;
+  }
+  .ka-detail .ka-time {
+    font-size: 10px;
+    color: #445;
+    margin-top: 2px;
+  }
+
+  /* Disk & Volume Section */
+  .volume-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .volume-card {
+    background: #111827;
+    border: 1px solid #1a2236;
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .vol-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .vol-name {
+    font-size: 12px;
+    color: #fff;
+    font-weight: 600;
+  }
+  .vol-mount {
+    font-size: 10px;
+    color: #445;
+    font-family: inherit;
+  }
+  .vol-bar {
+    height: 8px;
+    background: #1a2236;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .vol-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+  }
+  .vol-stats {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #667;
+  }
+
+  /* Process Table */
+  .process-table {
+    background: #111827;
+    border: 1px solid #1a2236;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .ptable-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid #1a2236;
+    background: #0d1220;
+  }
+  .ptable-header h3 {
+    font-size: 12px;
+    color: #fff;
+    font-weight: 600;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th {
+    padding: 8px 12px;
+    text-align: left;
+    font-size: 10px;
+    color: #556;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid #1a2236;
+    font-weight: 600;
+  }
+  td {
+    padding: 8px 12px;
+    font-size: 11px;
+    border-bottom: 1px solid #0d1220;
+    color: #aab;
+  }
+  tr:hover td { background: #0d1220; }
+  .pid { color: #667; }
+  .cpu-high { color: #f0c040; }
+  .cpu-crit { color: #f04040; }
+  .mem-val { color: #4ca8ff; }
+
+  /* Network Diagram */
+  .network-panel {
+    background: #111827;
+    border: 1px solid #1a2236;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+  .network-title {
+    font-size: 12px;
+    color: #fff;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+  .network-map {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .net-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .net-node {
+    background: #0d1220;
+    border: 1px solid #1a2236;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 11px;
+    color: #c8d6e5;
+    min-width: 160px;
+    text-align: center;
+  }
+  .net-node.highlight {
+    border-color: #00d4aa;
+    color: #00d4aa;
+  }
+  .net-arrow {
+    color: #2a3a56;
+    font-size: 18px;
+  }
+  .net-label {
+    font-size: 9px;
+    color: #445;
+    text-transform: uppercase;
+  }
+  .net-group {
+    background: #0a0e17;
+    border: 1px dashed #1a2236;
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .net-group-title {
+    font-size: 10px;
+    color: #556;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .net-group-nodes {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .net-mini {
+    background: #111827;
+    border: 1px solid #1a2236;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 10px;
+    color: #889;
+  }
+  .net-port { color: #4ca8ff; font-size: 10px; }
+
+  /* Uptime Bars */
+  .uptime-section {
+    background: #111827;
+    border: 1px solid #1a2236;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 24px;
+  }
+  .uptime-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .uptime-label {
+    font-size: 11px;
+    color: #c8d6e5;
+    min-width: 160px;
+  }
+  .uptime-bars {
+    display: flex;
+    gap: 2px;
+    flex: 1;
+  }
+  .ubar {
+    width: 8px; height: 20px;
+    border-radius: 2px;
+  }
+  .ubar.up { background: #00d4aa; }
+  .ubar.degraded { background: #f0c040; }
+  .ubar.down { background: #f04040; }
+  .ubar.no-data { background: #1a2236; }
+  .uptime-pct {
+    font-size: 11px;
+    color: #00d4aa;
+    min-width: 50px;
+    text-align: right;
+  }
+  .uptime-legend {
+    display: flex;
+    gap: 16px;
+    justify-content: flex-end;
+    margin-top: 8px;
+    font-size: 10px;
+    color: #556;
+  }
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 2px;
+    display: inline-block;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  /* Mockup Badge */
+  .mockup-badge {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    background: rgba(240,64,64,0.15);
+    border: 1px solid rgba(240,64,64,0.3);
+    color: #f04040;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    z-index: 100;
+  }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <h2>JAMBOT</h2>
+    <span>Admin Dashboard</span>
+  </div>
+  <div class="nav-item"><span class="nav-icon">&#9632;</span> Overview</div>
+  <div class="nav-item"><span class="nav-icon">&#9679;</span> Clients</div>
+  <div class="nav-item"><span class="nav-icon">&#9993;</span> Conversations</div>
+  <div class="nav-item"><span class="nav-icon">&#9830;</span> Canvas</div>
+  <div class="nav-item"><span class="nav-icon">&#9835;</span> Music</div>
+  <div class="nav-item"><span class="nav-icon">$</span> Costs</div>
+  <div class="nav-item active"><span class="nav-icon">&#9881;</span> System Health</div>
+  <div class="nav-item"><span class="nav-icon">&#9888;</span> Alerts</div>
+</nav>
+
+<!-- Main Content -->
+<div class="main">
+
+  <!-- Header -->
+  <div class="page-header">
+    <h1>System Health</h1>
+    <div class="header-status">
+      <span class="pulse"></span>
+      All Systems Operational
+    </div>
+  </div>
+
+  <!-- System Gauges -->
+  <div class="gauge-row">
+    <!-- CPU -->
+    <div class="gauge-card">
+      <div class="gauge-label">CPU Usage</div>
+      <div class="gauge-ring green">
+        <svg viewBox="0 0 100 100">
+          <circle class="bg" cx="50" cy="50" r="38"/>
+          <circle class="fg" cx="50" cy="50" r="38"
+                  stroke-dasharray="238.76"
+                  stroke-dashoffset="167.13"/>
+        </svg>
+        <div class="gauge-value">30%</div>
+      </div>
+      <div class="gauge-detail">4 cores / 8 threads</div>
+    </div>
+    <!-- RAM -->
+    <div class="gauge-card">
+      <div class="gauge-label">Memory</div>
+      <div class="gauge-ring yellow">
+        <svg viewBox="0 0 100 100">
+          <circle class="bg" cx="50" cy="50" r="38"/>
+          <circle class="fg" cx="50" cy="50" r="38"
+                  stroke-dasharray="238.76"
+                  stroke-dashoffset="81.18"/>
+        </svg>
+        <div class="gauge-value">66%</div>
+      </div>
+      <div class="gauge-detail">10.6 / 16 GB</div>
+    </div>
+    <!-- Root Disk -->
+    <div class="gauge-card">
+      <div class="gauge-label">Root Disk</div>
+      <div class="gauge-ring green">
+        <svg viewBox="0 0 100 100">
+          <circle class="bg" cx="50" cy="50" r="38"/>
+          <circle class="fg" cx="50" cy="50" r="38"
+                  stroke-dasharray="238.76"
+                  stroke-dashoffset="155.19"/>
+        </svg>
+        <div class="gauge-value">35%</div>
+      </div>
+      <div class="gauge-detail">26 / 75 GB</div>
+    </div>
+    <!-- Network -->
+    <div class="gauge-card">
+      <div class="gauge-label">Network I/O</div>
+      <div class="gauge-ring green">
+        <svg viewBox="0 0 100 100">
+          <circle class="bg" cx="50" cy="50" r="38"/>
+          <circle class="fg" cx="50" cy="50" r="38"
+                  stroke-dasharray="238.76"
+                  stroke-dashoffset="214.88"/>
+        </svg>
+        <div class="gauge-value">10%</div>
+      </div>
+      <div class="gauge-detail">2.4 Mbps in / 1.1 out</div>
+    </div>
+  </div>
+
+  <!-- Containers -->
+  <div class="section-title">
+    Docker Containers <span class="count">7 running</span>
+  </div>
+  <div class="container-grid">
+
+    <!-- openvoiceui-test-dev -->
+    <div class="container-card">
+      <div class="container-header">
+        <div class="container-name">
+          <span class="status-dot healthy"></span>
+          openvoiceui-test-dev
+        </div>
+        <span class="container-type type-voiceui">VoiceUI</span>
+      </div>
+      <div class="container-stats">
+        <div class="cstat"><div class="cstat-value">2d 14h</div><div class="cstat-label">Uptime</div></div>
+        <div class="cstat"><div class="cstat-value">3.2%</div><div class="cstat-label">CPU</div></div>
+        <div class="cstat"><div class="cstat-value">412MB</div><div class="cstat-label">Memory</div></div>
+      </div>
+      <div class="container-bar"><div class="container-bar-fill" style="width:25%;background:#00d4aa"></div></div>
+      <div class="container-meta">
+        <span>Port: 5001</span>
+        <span>Image: jambot/openvoiceui:latest</span>
+      </div>
+      <div class="container-actions">
+        <button class="action-btn primary">Logs</button>
+        <button class="action-btn">Restart</button>
+        <button class="action-btn">Exec</button>
+        <button class="action-btn danger">Stop</button>
+      </div>
+    </div>
+
+    <!-- openclaw-test-dev -->
+    <div class="container-card">
+      <div class="container-header">
+        <div class="container-name">
+          <span class="status-dot healthy"></span>
+          openclaw-test-dev
+        </div>
+        <span class="container-type type-openclaw">OpenClaw</span>
+      </div>
+      <div class="container-stats">
+        <div class="cstat"><div class="cstat-value">2d 14h</div><div class="cstat-label">Uptime</div></div>
+        <div class="cstat"><div class="cstat-value">1.8%</div><div class="cstat-label">CPU</div></div>
+        <div class="cstat"><div class="cstat-value">286MB</div><div class="cstat-label">Memory</div></div>
+      </div>
+      <div class="container-bar"><div class="container-bar-fill" style="width:18%;background:#00d4aa"></div></div>
+      <div class="container-meta">
+        <span>Port: 18789 (internal)</span>
+        <span>Image: jambot/openclaw:latest</span>
+      </div>
+      <div class="container-actions">
+        <button class="action-btn primary">Logs</button>
+        <button class="action-btn">Restart</button>
+        <button class="action-btn">Gateway</button>
+        <button class="action-btn danger">Stop</button>
+      </div>
+    </div>
+
+    <!-- openvoiceui-brad -->
+    <div class="container-card">
+      <div class="container-header">
+        <div class="container-name">
+          <span class="status-dot healthy"></span>
+          openvoiceui-brad
+        </div>
+        <span class="container-type type-voiceui">VoiceUI</span>
+      </div>
+      <div class="container-stats">
+        <div class="cstat"><div class="cstat-value">1d 8h</div><div class="cstat-label">Uptime</div></div>
+        <div class="cstat"><div class="cstat-value">0.4%</div><div class="cstat-label">CPU</div></div>
+        <div class="cstat"><div class="cstat-value">380MB</div><div class="cstat-label">Memory</div></div>
+      </div>
+      <div class="container-bar"><div class="container-bar-fill" style="width:22%;background:#00d4aa"></div></div>
+      <div class="container-meta">
+        <span>Port: 5002</span>
+        <span>Image: jambot/openvoiceui:latest</span>
+      </div>
+      <div class="container-actions">
+        <button class="action-btn primary">Logs</button>
+        <button class="action-btn">Restart</button>
+        <button class="action-btn">Exec</button>
+        <button class="action-btn danger">Stop</button>
+      </div>
+    </div>
+
+    <!-- openclaw-brad -->
+    <div class="container-card">
+      <div class="container-header">
+        <div class="container-name">
+          <span class="status-dot healthy"></span>
+          openclaw-brad
+        </div>
+        <span class="container-type type-openclaw">OpenClaw</span>
+      </div>
+      <div class="container-stats">
+        <div class="cstat"><div class="cstat-value">1d 8h</div><div class="cstat-label">Uptime</div></div>
+        <div class="cstat"><div class="cstat-value">0.2%</div><div class="cstat-label">CPU</div></div>
+        <div class="cstat"><div class="cstat-value">244MB</div><div class="cstat-label">Memory</div></div>
+      </div>
+      <div class="container-bar"><div class="container-bar-fill" style="width:15%;background:#00d4aa"></div></div>
+      <div class="container-meta">
+        <span>Port: 18789 (internal)</span>
+        <span>Image: jambot/openclaw:latest</span>
+      </div>
+      <div class="container-actions">
+        <button class="action-btn primary">Logs</button>
+        <button class="action-btn">Restart</button>
+        <button class="action-btn">Gateway</button>
+        <button class="action-btn danger">Stop</button>
+      </div>
+    </div>
+
+    <!-- openvoiceui-nick -->
+    <div class="container-card">
+      <div class="container-header">
+        <div class="container-name">
+          <span class="status-dot warning"></span>
+          openvoiceui-nick
+        </div>
+        <span class="container-type type-voiceui">VoiceUI</span>
+      </div>
+      <div class="container-stats">
+        <div class="cstat"><div class="cstat-value">6h 22m</div><div class="cstat-label">Uptime</div></div>
+        <div class="cstat"><div class="cstat-value">0.1%</div><div class="cstat-label">CPU</div></div>
+        <div class="cstat"><div class="cstat-value">354MB</div><div class="cstat-label">Memory</div></div>
+      </div>
+      <div class="container-bar"><div class="container-bar-fill" style="width:20%;background:#f0c040"></div></div>
+      <div class="container-meta">
+        <span>Port: 5003</span>
+        <span>Last restart: 6h ago</span>
+      </div>
+      <div class="container-actions">
+        <button class="action-btn primary">Logs</button>
+        <button class="action-btn">Restart</button>
+        <button class="action-btn">Exec</button>
+        <button class="action-btn danger">Stop</button>
+      </div>
+    </div>
+
+    <!-- openclaw-nick -->
+    <div class="container-card">
+      <div class="container-header">
+        <div class="container-name">
+          <span class="status-dot healthy"></span>
+          openclaw-nick
+        </div>
+        <span class="container-type type-openclaw">OpenClaw</span>
+      </div>
+      <div class="container-stats">
+        <div class="cstat"><div class="cstat-value">1d 2h</div><div class="cstat-label">Uptime</div></div>
+        <div class="cstat"><div class="cstat-value">0.1%</div><div class="cstat-label">CPU</div></div>
+        <div class="cstat"><div class="cstat-value">230MB</div><div class="cstat-label">Memory</div></div>
+      </div>
+      <div class="container-bar"><div class="container-bar-fill" style="width:14%;background:#00d4aa"></div></div>
+      <div class="container-meta">
+        <span>Port: 18789 (internal)</span>
+        <span>Image: jambot/openclaw:latest</span>
+      </div>
+      <div class="container-actions">
+        <button class="action-btn primary">Logs</button>
+        <button class="action-btn">Restart</button>
+        <button class="action-btn">Gateway</button>
+        <button class="action-btn danger">Stop</button>
+      </div>
+    </div>
+
+    <!-- supertonic -->
+    <div class="container-card">
+      <div class="container-header">
+        <div class="container-name">
+          <span class="status-dot healthy"></span>
+          supertonic-tts
+        </div>
+        <span class="container-type type-tts">TTS</span>
+      </div>
+      <div class="container-stats">
+        <div class="cstat"><div class="cstat-value">5d 3h</div><div class="cstat-label">Uptime</div></div>
+        <div class="cstat"><div class="cstat-value">0.3%</div><div class="cstat-label">CPU</div></div>
+        <div class="cstat"><div class="cstat-value">520MB</div><div class="cstat-label">Memory</div></div>
+      </div>
+      <div class="container-bar"><div class="container-bar-fill" style="width:32%;background:#00d4aa"></div></div>
+      <div class="container-meta">
+        <span>Port: 8912 (shared)</span>
+        <span>Network: jambot-shared</span>
+      </div>
+      <div class="container-actions">
+        <button class="action-btn primary">Logs</button>
+        <button class="action-btn">Restart</button>
+        <button class="action-btn danger">Stop</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Volume/Disk Usage -->
+  <div class="section-title">Storage Volumes</div>
+  <div class="volume-grid">
+    <div class="volume-card">
+      <div class="vol-header">
+        <span class="vol-name">Root (/dev/sda1)</span>
+        <span class="vol-mount">/</span>
+      </div>
+      <div class="vol-bar"><div class="vol-bar-fill" style="width:35%;background:#00d4aa"></div></div>
+      <div class="vol-stats">
+        <span>26 GB used</span>
+        <span>75 GB total</span>
+        <span style="color:#00d4aa">35%</span>
+      </div>
+    </div>
+    <div class="volume-card">
+      <div class="vol-header">
+        <span class="vol-name">System Volume</span>
+        <span class="vol-mount">/mnt/system</span>
+      </div>
+      <div class="vol-bar"><div class="vol-bar-fill" style="width:44%;background:#f0c040"></div></div>
+      <div class="vol-stats">
+        <span>22 GB used</span>
+        <span>50 GB total</span>
+        <span style="color:#f0c040">44%</span>
+      </div>
+    </div>
+    <div class="volume-card">
+      <div class="vol-header">
+        <span class="vol-name">Clients Volume</span>
+        <span class="vol-mount">/mnt/clients</span>
+      </div>
+      <div class="vol-bar"><div class="vol-bar-fill" style="width:12%;background:#00d4aa"></div></div>
+      <div class="vol-stats">
+        <span>6 GB used</span>
+        <span>50 GB total</span>
+        <span style="color:#00d4aa">12%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Two Column: Logs + Keep-Alive -->
+  <div class="two-col">
+    <!-- Docker Logs -->
+    <div class="log-panel">
+      <div class="log-header">
+        <h3>Container Logs</h3>
+        <div class="log-tabs">
+          <button class="log-tab active">voiceui-test-dev</button>
+          <button class="log-tab">openclaw-test-dev</button>
+          <button class="log-tab">supertonic</button>
+        </div>
+      </div>
+      <div class="log-content">
+        <div class="log-line"><span class="log-time">14:32:18</span><span class="log-level info">INFO</span><span class="log-msg">Voice session started for user test-dev</span></div>
+        <div class="log-line"><span class="log-time">14:32:19</span><span class="log-level debug">DEBUG</span><span class="log-msg">STT: Whisper transcription complete (1.2s)</span></div>
+        <div class="log-line"><span class="log-time">14:32:19</span><span class="log-level info">INFO</span><span class="log-msg">Sending message to OpenClaw gateway</span></div>
+        <div class="log-line"><span class="log-time">14:32:21</span><span class="log-level info">INFO</span><span class="log-msg">LLM response received (2.1s, 847 tokens)</span></div>
+        <div class="log-line"><span class="log-time">14:32:21</span><span class="log-level info">INFO</span><span class="log-msg">TTS: Groq Orpheus generating speech...</span></div>
+        <div class="log-line"><span class="log-time">14:32:22</span><span class="log-level info">INFO</span><span class="log-msg">TTS: Audio ready (0.8s, 142 chars)</span></div>
+        <div class="log-line"><span class="log-time">14:32:22</span><span class="log-level info">INFO</span><span class="log-msg">Transcript saved: 2026-03-04/14-32-18.json</span></div>
+        <div class="log-line"><span class="log-time">14:33:05</span><span class="log-level warn">WARN</span><span class="log-msg">WebSocket heartbeat missed (client: test-dev)</span></div>
+        <div class="log-line"><span class="log-time">14:33:06</span><span class="log-level info">INFO</span><span class="log-msg">WebSocket reconnected (session preserved)</span></div>
+        <div class="log-line"><span class="log-time">14:35:12</span><span class="log-level info">INFO</span><span class="log-msg">Canvas page saved: dashboard-mockup-system-health</span></div>
+        <div class="log-line"><span class="log-time">14:35:12</span><span class="log-level debug">DEBUG</span><span class="log-msg">Version snapshot: .versions/dashboard-mockup-system-health.1772...</span></div>
+        <div class="log-line"><span class="log-time">14:36:44</span><span class="log-level info">INFO</span><span class="log-msg">Voice session started for user test-dev</span></div>
+        <div class="log-line"><span class="log-time">14:36:45</span><span class="log-level info">INFO</span><span class="log-msg">Tool call: suno_generate_music</span></div>
+        <div class="log-line"><span class="log-time">14:36:45</span><span class="log-level warn">WARN</span><span class="log-msg">Suno API: rate limit approaching (8/10 per minute)</span></div>
+      </div>
+    </div>
+
+    <!-- Keep-Alive Timeline -->
+    <div class="keepalive-panel">
+      <div class="ka-header">
+        <h3>Keep-Alive Events</h3>
+        <span class="ka-uptime">System Uptime: 5d 3h 47m</span>
+      </div>
+      <div class="ka-content">
+        <div class="ka-event">
+          <span class="ka-dot ok"></span>
+          <div class="ka-detail">
+            <div class="ka-msg">All containers healthy — routine check passed</div>
+            <div class="ka-time">Today 14:30 — test-dev, brad, nick</div>
+          </div>
+        </div>
+        <div class="ka-event">
+          <span class="ka-dot restart"></span>
+          <div class="ka-detail">
+            <div class="ka-msg">Container restarted: openvoiceui-nick (health check failed 3x)</div>
+            <div class="ka-time">Today 08:15 — Auto-recovery triggered</div>
+          </div>
+        </div>
+        <div class="ka-event">
+          <span class="ka-dot ok"></span>
+          <div class="ka-detail">
+            <div class="ka-msg">All containers healthy — routine check passed</div>
+            <div class="ka-time">Today 08:00 — test-dev, brad, nick</div>
+          </div>
+        </div>
+        <div class="ka-event">
+          <span class="ka-dot recovery"></span>
+          <div class="ka-detail">
+            <div class="ka-msg">Gateway reconnected: openclaw-brad (WebSocket timeout)</div>
+            <div class="ka-time">Yesterday 22:14 — Recovered in 4s</div>
+          </div>
+        </div>
+        <div class="ka-event">
+          <span class="ka-dot ok"></span>
+          <div class="ka-detail">
+            <div class="ka-msg">All containers healthy — routine check passed</div>
+            <div class="ka-time">Yesterday 20:00 — test-dev, brad, nick</div>
+          </div>
+        </div>
+        <div class="ka-event">
+          <span class="ka-dot fail"></span>
+          <div class="ka-detail">
+            <div class="ka-msg">Container crash: openvoiceui-nick (OOM killed — 1.8GB RSS)</div>
+            <div class="ka-time">Yesterday 15:32 — Auto-restart succeeded</div>
+          </div>
+        </div>
+        <div class="ka-event">
+          <span class="ka-dot ok"></span>
+          <div class="ka-detail">
+            <div class="ka-msg">Docker image build completed: jambot/openvoiceui:latest</div>
+            <div class="ka-time">Yesterday 12:00 — 5.39GB, took 4m 22s</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Uptime History (30 days) -->
+  <div class="section-title">Uptime History (Last 30 Days)</div>
+  <div class="uptime-section">
+    <div class="uptime-row">
+      <span class="uptime-label">openvoiceui-test-dev</span>
+      <div class="uptime-bars">
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar degraded"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar no-data"></span><span class="ubar no-data"></span><span class="ubar no-data"></span>
+      </div>
+      <span class="uptime-pct">99.8%</span>
+    </div>
+    <div class="uptime-row">
+      <span class="uptime-label">openclaw-test-dev</span>
+      <div class="uptime-bars">
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar no-data"></span><span class="ubar no-data"></span><span class="ubar no-data"></span>
+      </div>
+      <span class="uptime-pct">100%</span>
+    </div>
+    <div class="uptime-row">
+      <span class="uptime-label">openvoiceui-brad</span>
+      <div class="uptime-bars">
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar degraded"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar no-data"></span><span class="ubar no-data"></span><span class="ubar no-data"></span>
+      </div>
+      <span class="uptime-pct">99.6%</span>
+    </div>
+    <div class="uptime-row">
+      <span class="uptime-label">openvoiceui-nick</span>
+      <div class="uptime-bars">
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar degraded"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar down"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar degraded"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar no-data"></span><span class="ubar no-data"></span><span class="ubar no-data"></span>
+      </div>
+      <span class="uptime-pct">97.2%</span>
+    </div>
+    <div class="uptime-row">
+      <span class="uptime-label">supertonic-tts</span>
+      <div class="uptime-bars">
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span><span class="ubar up"></span>
+        <span class="ubar up"></span><span class="ubar up"></span><span class="ubar no-data"></span><span class="ubar no-data"></span><span class="ubar no-data"></span>
+      </div>
+      <span class="uptime-pct">100%</span>
+    </div>
+    <div class="uptime-legend">
+      <span><span class="legend-dot" style="background:#00d4aa"></span> Operational</span>
+      <span><span class="legend-dot" style="background:#f0c040"></span> Degraded</span>
+      <span><span class="legend-dot" style="background:#f04040"></span> Down</span>
+      <span><span class="legend-dot" style="background:#1a2236"></span> No Data</span>
+    </div>
+  </div>
+
+  <!-- Top Processes -->
+  <div class="process-table">
+    <div class="ptable-header">
+      <h3>Top Processes by Resource Usage</h3>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>PID</th>
+          <th>Process</th>
+          <th>User</th>
+          <th>CPU %</th>
+          <th>Memory</th>
+          <th>Uptime</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="pid">18234</td>
+          <td>containerd-shim (voiceui-test-dev)</td>
+          <td>root</td>
+          <td class="cpu-high">3.2%</td>
+          <td class="mem-val">412 MB</td>
+          <td>2d 14h</td>
+          <td><span class="status-dot healthy" style="margin-right:4px"></span>Running</td>
+        </tr>
+        <tr>
+          <td class="pid">19102</td>
+          <td>containerd-shim (supertonic-tts)</td>
+          <td>root</td>
+          <td>0.3%</td>
+          <td class="mem-val">520 MB</td>
+          <td>5d 3h</td>
+          <td><span class="status-dot healthy" style="margin-right:4px"></span>Running</td>
+        </tr>
+        <tr>
+          <td class="pid">18412</td>
+          <td>containerd-shim (openclaw-test-dev)</td>
+          <td>root</td>
+          <td>1.8%</td>
+          <td class="mem-val">286 MB</td>
+          <td>2d 14h</td>
+          <td><span class="status-dot healthy" style="margin-right:4px"></span>Running</td>
+        </tr>
+        <tr>
+          <td class="pid">20188</td>
+          <td>nginx: worker process</td>
+          <td>www-data</td>
+          <td>0.1%</td>
+          <td class="mem-val">48 MB</td>
+          <td>5d 3h</td>
+          <td><span class="status-dot healthy" style="margin-right:4px"></span>Running</td>
+        </tr>
+        <tr>
+          <td class="pid">1842</td>
+          <td>containerd</td>
+          <td>root</td>
+          <td>0.4%</td>
+          <td class="mem-val">142 MB</td>
+          <td>5d 3h</td>
+          <td><span class="status-dot healthy" style="margin-right:4px"></span>Running</td>
+        </tr>
+        <tr>
+          <td class="pid">22104</td>
+          <td>jambot-dashboard (Flask)</td>
+          <td>mike</td>
+          <td>0.1%</td>
+          <td class="mem-val">82 MB</td>
+          <td>1d 6h</td>
+          <td><span class="status-dot healthy" style="margin-right:4px"></span>Running</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Network Topology -->
+  <div class="section-title">Network Topology</div>
+  <div class="network-panel">
+    <div class="network-map">
+      <!-- External Layer -->
+      <div class="net-row" style="justify-content:center">
+        <div class="net-node highlight">Cloudflare CDN / SSL</div>
+      </div>
+      <div class="net-row" style="justify-content:center">
+        <span class="net-arrow">&#8595;</span>
+        <span class="net-label" style="margin-left:8px">HTTPS :443</span>
+      </div>
+      <div class="net-row" style="justify-content:center">
+        <div class="net-node">Nginx Reverse Proxy <span class="net-port">:80 :443</span></div>
+      </div>
+      <div class="net-row" style="justify-content:center">
+        <span class="net-arrow">&#8595;</span>
+        <span class="net-label" style="margin-left:8px">proxy_pass + WebSocket</span>
+      </div>
+
+      <!-- User Networks -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+        <div class="net-group">
+          <div class="net-group-title">jambot-test-dev</div>
+          <div class="net-group-nodes">
+            <div class="net-mini">openvoiceui <span class="net-port">:5001</span></div>
+            <div class="net-mini">openclaw <span class="net-port">:18789</span></div>
+          </div>
+        </div>
+        <div class="net-group">
+          <div class="net-group-title">jambot-brad</div>
+          <div class="net-group-nodes">
+            <div class="net-mini">openvoiceui <span class="net-port">:5002</span></div>
+            <div class="net-mini">openclaw <span class="net-port">:18789</span></div>
+          </div>
+        </div>
+        <div class="net-group">
+          <div class="net-group-title">jambot-nick</div>
+          <div class="net-group-nodes">
+            <div class="net-mini">openvoiceui <span class="net-port">:5003</span></div>
+            <div class="net-mini">openclaw <span class="net-port">:18789</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="net-row" style="justify-content:center;margin-top:8px">
+        <span class="net-arrow">&#8597;</span>
+        <span class="net-label" style="margin-left:8px">jambot-shared network</span>
+      </div>
+      <div class="net-row" style="justify-content:center">
+        <div class="net-node" style="border-color:#ff7cff;color:#ff7cff">supertonic-tts <span class="net-port">:8912</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="mockup-badge">VISUAL MOCKUP — NOT LIVE DATA</div>
+
+</body>
+</html>

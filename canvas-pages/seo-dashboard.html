@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEO Dashboard</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            padding: 20px;
+            color: #e2e8f0;
+            background: #0a0a0a;
+            min-height: 100vh;
+        }
+        
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            margin-bottom: 24px;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+        
+        .header p {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .metric-card {
+            background: #1e1e2e;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #2d2d3d;
+            transition: all 0.2s ease;
+        }
+        
+        .metric-card:hover {
+            border-color: #3b82f6;
+            transform: translateY(-2px);
+        }
+        
+        .metric-label {
+            font-size: 12px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        
+        .metric-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+        
+        .metric-sub {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+        
+        .metric-trend {
+            font-size: 13px;
+            margin-top: 8px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+        
+        .trend-up {
+            background: rgba(34, 197, 94, 0.1);
+            color: #22c55e;
+        }
+        
+        .trend-down {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+        
+        .trend-neutral {
+            background: rgba(148, 163, 184, 0.1);
+            color: #94a3b8;
+        }
+        
+        .alert-badge {
+            background: #f59e0b;
+            color: #000;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+        
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .section-card {
+            background: #1e1e2e;
+            border-radius: 12px;
+            border: 1px solid #2d2d3d;
+            overflow: hidden;
+        }
+        
+        .section-header {
+            padding: 16px 20px;
+            background: #2d2d3d;
+            border-bottom: 1px solid #3d3d4d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .section-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #fff;
+        }
+        
+        .section-body {
+            padding: 16px 20px;
+        }
+        
+        .agent-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #2d2d3d;
+        }
+        
+        .agent-item:last-child {
+            border-bottom: none;
+        }
+        
+        .agent-info {
+            flex: 1;
+        }
+        
+        .agent-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+        
+        .agent-time {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+        
+        .agent-status {
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .status-completed {
+            background: rgba(34, 197, 94, 0.1);
+            color: #22c55e;
+        }
+        
+        .status-pending {
+            background: rgba(245, 158, 11, 0.1);
+            color: #f59e0b;
+        }
+        
+        .status-running {
+            background: rgba(59, 130, 246, 0.1);
+            color: #3b82f6;
+        }
+        
+        .approval-item {
+            background: #252538;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 3px solid #3b82f6;
+        }
+        
+        .approval-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .approval-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+        }
+        
+        .approval-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .btn {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-approve {
+            background: #22c55e;
+            color: #000;
+        }
+        
+        .btn-approve:hover {
+            background: #4ade80;
+        }
+        
+        .btn-reject {
+            background: #374151;
+            color: #e2e8f0;
+        }
+        
+        .btn-reject:hover {
+            background: #4b5563;
+        }
+        
+        .approval-details {
+            font-size: 13px;
+            color: #94a3b8;
+            line-height: 1.5;
+        }
+        
+        .approval-meta {
+            display: flex;
+            gap: 16px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #2d2d3d;
+        }
+        
+        .approval-meta-item {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+        
+        .approval-meta-item span {
+            color: #e2e8f0;
+            font-weight: 500;
+        }
+        
+        .event-feed {
+            background: #1e1e2e;
+            border-radius: 12px;
+            border: 1px solid #2d2d3d;
+            overflow: hidden;
+        }
+        
+        .event-list {
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 12px;
+        }
+        
+        .event-item {
+            display: flex;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background: #252538;
+        }
+        
+        .event-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        
+        .event-icon.completed {
+            background: rgba(34, 197, 94, 0.1);
+        }
+        
+        .event-icon.started {
+            background: rgba(59, 130, 246, 0.1);
+        }
+        
+        .event-icon.triggered {
+            background: rgba(168, 85, 247, 0.1);
+        }
+        
+        .event-icon.pending {
+            background: rgba(245, 158, 11, 0.1);
+        }
+        
+        .event-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+        
+        .event-content {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .event-title {
+            font-size: 13px;
+            color: #e2e8f0;
+            margin-bottom: 4px;
+        }
+        
+        .event-title strong {
+            font-weight: 600;
+        }
+        
+        .event-time {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        
+        .budget-bar {
+            height: 8px;
+            background: #2d2d3d;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+        
+        .budget-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: #1e1e2e;
+            border-radius: 3px;
+        }
+        
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background: #3d3d4d;
+            border-radius: 3px;
+        }
+        
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+            background: #4d4d5d;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <h1>SEO Dashboard</h1>
+            <p>Real-time performance monitoring and automation status</p>
+        </div>
+        
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-label">Today's Cost</div>
+                <div class="metric-value">$0.47</div>
+                <div class="metric-sub">5 agent runs</div>
+                <div class="metric-trend trend-down">↓ 12% vs yesterday</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-label">Monthly Spend</div>
+                <div class="metric-value">$23.84</div>
+                <div class="metric-sub">$76.16 remaining of $100</div>
+                <div class="budget-bar">
+                    <div class="budget-progress" style="width: 24%"></div>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-label">Tasks Completed</div>
+                <div class="metric-value">142</div>
+                <div class="metric-sub">This month</div>
+                <div class="metric-trend trend-up">↑ 23% vs last month</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-label">Pending Approvals</div>
+                <div class="metric-value">2</div>
+                <div class="metric-sub">Awaiting review</div>
+                <div class="alert-badge">△ Action needed</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-label">SEO Score</div>
+                <div class="metric-value">87<span style="font-size: 18px; color: #94a3b8;">/100</span></div>
+                <div class="metric-sub">This week</div>
+                <div class="metric-trend trend-up">↑ 4 pts this week</div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>Agent Performance</h2>
+                </div>
+                <div class="section-body">
+                    <div class="agent-item">
+                        <div class="agent-info">
+                            <div class="agent-name">Keyword Researcher</div>
+                            <div class="agent-time">Last: 6:00 AM today</div>
+                        </div>
+                        <span class="agent-status status-completed">Completed</span>
+                    </div>
+                    
+                    <div class="agent-item">
+                        <div class="agent-info">
+                            <div class="agent-name">Rank Tracker</div>
+                            <div class="agent-time">Last: 8:00 AM today</div>
+                        </div>
+                        <span class="agent-status status-completed">Completed</span>
+                    </div>
+                    
+                    <div class="agent-item">
+                        <div class="agent-info">
+                            <div class="agent-name">Technical SEO</div>
+                            <div class="agent-time">Last: 9:00 AM today</div>
+                        </div>
+                        <span class="agent-status status-completed">Completed</span>
+                    </div>
+                    
+                    <div class="agent-item">
+                        <div class="agent-info">
+                            <div class="agent-name">Product Optimizer</div>
+                            <div class="agent-time">Started: 10:00 AM today</div>
+                        </div>
+                        <span class="agent-status status-pending">Awaiting Approval</span>
+                    </div>
+                    
+                    <div class="agent-item">
+                        <div class="agent-info">
+                            <div class="agent-name">Content Writer</div>
+                            <div class="agent-time">Last: 10:30 AM today</div>
+                        </div>
+                        <span class="agent-status status-pending">Awaiting Approval</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>Pending Approvals</h2>
+                </div>
+                <div class="section-body">
+                    <div class="approval-item">
+                        <div class="approval-header">
+                            <div class="approval-title">Update meta titles for 5 underperforming products</div>
+                            <div class="approval-actions">
+                                <button class="btn btn-approve" onclick="handleApproval('approve', 'product_optimizer')">Approve</button>
+                                <button class="btn btn-reject" onclick="handleApproval('reject', 'product_optimizer')">Reject</button>
+                            </div>
+                        </div>
+                        <div class="approval-details">
+                            Blue-Widget: Blue Widget | Premium Quality | Free Shipping<br>
+                            Red-Gadget: Red Gadget - Best Price Guaranteed | Shop Now<br>
+                            Green-Thing: Eco-Friendly Green Thing | Sustainable Choice<br>
+                            <em>+ 2 more changes</em>
+                        </div>
+                        <div class="approval-meta">
+                            <div class="approval-meta-item">Agent: <span>product_optimizer</span></div>
+                            <div class="approval-meta-item">Type: <span>Meta Title Updates</span></div>
+                        </div>
+                    </div>
+                    
+                    <div class="approval-item">
+                        <div class="approval-header">
+                            <div class="approval-title">Publish blog post: "10 Best Eco-Friendly Alternatives for Your Home in 2025"</div>
+                            <div class="approval-actions">
+                                <button class="btn btn-approve" onclick="handleApproval('approve', 'content_writer')">Approve</button>
+                                <button class="btn btn-reject" onclick="handleApproval('reject', 'content_writer')">Reject</button>
+                            </div>
+                        </div>
+                        <div class="approval-details">
+                            Title: 10 Best Eco-Friendly Alternatives for Your Home in 2025<br>
+                            Meta: Discover the top eco-friendly home products that save money and help the planet. Expert-reviewed picks for 2025.
+                        </div>
+                        <div class="approval-meta">
+                            <div class="approval-meta-item">Words: <span>1,847</span></div>
+                            <div class="approval-meta-item">Keyword: <span>eco-friendly home products</span></div>
+                            <div class="approval-meta-item">Links: <span>4 product links</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="event-feed">
+            <div class="section-header">
+                <h2>Live Event Feed</h2>
+            </div>
+            <div class="event-list scrollbar-thin" id="eventList">
+                <div class="event-item">
+                    <div class="event-icon pending">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                    </div>
+                    <div class="event-content">
+                        <div class="event-title"><strong>content_writer</strong> awaiting approval - "Publish blog post: 10 Best Eco-Friendly..."</div>
+                        <div class="event-time">10 minutes ago</div>
+                    </div>
+                </div>
+                
+                <div class="event-item">
+                    <div class="event-icon started">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                    </div>
+                    <div class="event-content">
+                        <div class="event-title"><strong>content_writer</strong> started - writing blog post from keyword research</div>
+                        <div class="event-time">25 minutes ago</div>
+                    </div>
+                </div>
+                
+                <div class="event-item">
+                    <div class="event-icon triggered">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2">
+                            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+                        </svg>
+                    </div>
+                    <div class="event-content">
+                        <div class="event-title"><strong>workflow</strong> triggered <strong>content_writer</strong> - keyword_researcher completed</div>
+                        <div class="event-time">30 minutes ago</div>
+                    </div>
+                </div>
+                
+                <div class="event-item">
+                    <div class="event-icon pending">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                    </div>
+                    <div class="event-content">
+                        <div class="event-title"><strong>product_optimizer</strong> awaiting approval - update meta titles for 5 products</div>
+                        <div class="event-time">35 minutes ago</div>
+                    </div>
+                </div>
+                
+                <div class="event-item">
+                    <div class="event-icon completed">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                    </div>
+                    <div class="event-content">
+                        <div class="event-title"><strong>technical_seo</strong> completed ($0.042) - found 3 broken links, 12 missing alt tags</div>
+                        <div class="event-time">45 minutes ago</div>
+                    </div>
+                </div>
+                
+                <div class="event-item">
+                    <div class="event-icon started">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                    </div>
+                    <div class="event-content">
+                        <div class="event-title"><strong>technical_seo</strong> started - running daily audit</div>
+                        <div class="event-time">50 minutes ago</div>
+                    </div>
+                </div>
+                
+                <div class="event-item">
+                    <div class="event-icon completed">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                    </div>
+                    <div class="event-content">
+                        <div class="event-title"><strong>rank_tracker</strong> completed ($0.053) - 3 keywords improved, 1 dropped</div>
+                        <div class="event-time">1 hour ago</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function handleApproval(action, agent) {
+            const message = action === 'approve' 
+                ? `Approved ${agent} changes` 
+                : `Rejected ${agent} changes`;
+            
+            window.parent.postMessage({
+                type: 'canvas-action',
+                action: 'speak',
+                text: message
+            }, '*');
+            
+            // Visual feedback
+            event.target.textContent = action === 'approve' ? '✓ Approved' : '✗ Rejected';
+            event.target.disabled = true;
+            
+            if (action === 'approve') {
+                event.target.style.background = '#4ade80';
+            } else {
+                event.target.style.background = '#6b7280';
+            }
+        }
+        
+        // Auto-refresh simulation for live feel
+        setInterval(() => {
+            const timestamp = new Date();
+            const timeString = timestamp.toLocaleTimeString('en-US', { 
+                hour: 'numeric', 
+                minute: '2-digit',
+                hour12: true 
+            });
+        }, 60000);
+    </script>
+</body>
+</html>

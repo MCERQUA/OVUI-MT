@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="page-icon" content="dashboard">
+<title>Morning Briefing</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap');
+
+:root {
+  --bg: #08090e;
+  --s0: rgba(255,255,255,0.025);
+  --s1: rgba(255,255,255,0.04);
+  --s2: rgba(255,255,255,0.06);
+  --s3: rgba(255,255,255,0.09);
+  --sh: rgba(255,255,255,0.12);
+  --b0: rgba(255,255,255,0.06);
+  --b1: rgba(255,255,255,0.09);
+  --b2: rgba(255,255,255,0.14);
+  --t1: #f0f2f5;
+  --t2: #8b92a5;
+  --t3: #505872;
+  --t4: #333b50;
+  --blue: #3b82f6;
+  --blue-s: rgba(59,130,246,0.10);
+  --blue-b: rgba(59,130,246,0.20);
+  --red: #f43f5e;
+  --red-s: rgba(244,63,94,0.10);
+  --red-b: rgba(244,63,94,0.20);
+  --green: #10b981;
+  --green-s: rgba(16,185,129,0.10);
+  --green-b: rgba(16,185,129,0.20);
+  --amber: #f59e0b;
+  --amber-s: rgba(245,158,11,0.10);
+  --amber-b: rgba(245,158,11,0.20);
+  --violet: #8b5cf6;
+  --violet-s: rgba(139,92,246,0.10);
+  --violet-b: rgba(139,92,246,0.20);
+  --r: 14px;
+  --rs: 10px;
+  --rxs: 6px;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:'DM Sans',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  background:var(--bg);color:var(--t1);font-size:14px;line-height:1.5;
+  min-height:100vh;-webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+
+/* Noise texture overlay */
+body::before{
+  content:'';position:fixed;inset:0;z-index:999;pointer-events:none;
+  opacity:0.018;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:128px 128px;
+}
+
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--b0);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--b1)}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}}
+
+/* ═══ AMBIENT ═══ */
+.ambient{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(100px)}
+
+/* ═══ NAV ═══ */
+nav{
+  position:sticky;top:0;z-index:50;
+  backdrop-filter:blur(24px) saturate(1.2);-webkit-backdrop-filter:blur(24px) saturate(1.2);
+  background:rgba(8,9,14,0.65);
+  border-bottom:1px solid var(--b0);
+  padding:0 28px;height:52px;
+  display:flex;align-items:center;gap:14px;
+}
+.nav-mark{
+  width:30px;height:30px;border-radius:9px;
+  background:linear-gradient(135deg,#1d4ed8,#3b82f6);
+  display:grid;place-items:center;flex-shrink:0;
+  box-shadow:0 0 24px rgba(59,130,246,0.15),inset 0 1px 0 rgba(255,255,255,0.15);
+}
+.nav-title{font-size:14px;font-weight:700;letter-spacing:-0.3px;color:var(--t1)}
+.nav-sep{width:1px;height:16px;background:var(--b0)}
+.nav-sub{font-size:12px;font-weight:500;color:var(--t3)}
+.nav-r{margin-left:auto;display:flex;align-items:center;gap:10px}
+.pill{
+  font-size:10px;font-weight:700;letter-spacing:0.04em;padding:3px 10px;
+  border-radius:6px;display:flex;align-items:center;gap:5px;
+}
+.pill-g{background:var(--green-s);color:var(--green);border:1px solid var(--green-b)}
+.pill-g::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--green);animation:blink 2s ease infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ═══ LAYOUT ═══ */
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:24px 28px 40px}
+
+/* ═══ BENTO GRID ═══ */
+.bento{
+  display:grid;
+  grid-template-columns:repeat(12,1fr);
+  gap:14px;
+  margin-bottom:24px;
+}
+@media(max-width:800px){.bento{grid-template-columns:repeat(6,1fr)}}
+@media(max-width:500px){.bento{grid-template-columns:1fr}}
+
+/* Card base */
+.c{
+  background:var(--s0);
+  border:1px solid var(--b0);
+  border-radius:var(--r);
+  padding:20px;
+  position:relative;
+  overflow:hidden;
+  transition:border-color 220ms,transform 220ms,box-shadow 220ms;
+}
+.c:hover{border-color:var(--b2);transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,0,0,0.35)}
+
+/* Glow line at top */
+.c::before{content:'';position:absolute;top:0;left:20%;right:20%;height:1px;opacity:0;transition:opacity 220ms}
+.c:hover::before{opacity:1}
+.c-red::before{background:linear-gradient(90deg,transparent,var(--red),transparent)}
+.c-green::before{background:linear-gradient(90deg,transparent,var(--green),transparent)}
+.c-amber::before{background:linear-gradient(90deg,transparent,var(--amber),transparent)}
+.c-blue::before{background:linear-gradient(90deg,transparent,var(--blue),transparent)}
+
+/* Span helpers */
+.s3{grid-column:span 3}
+.s4{grid-column:span 4}
+.s5{grid-column:span 5}
+.s6{grid-column:span 6}
+.s7{grid-column:span 7}
+.s8{grid-column:span 8}
+.s12{grid-column:span 12}
+@media(max-width:800px){.s3,.s4,.s5,.s6,.s7,.s8{grid-column:span 6}}
+@media(max-width:500px){.s3,.s4,.s5,.s6,.s7,.s8,.s12{grid-column:span 1}}
+
+/* ═══ KPI ═══ */
+.kpi-icon{
+  width:32px;height:32px;border-radius:var(--rs);
+  display:grid;place-items:center;margin-bottom:14px;
+}
+.kpi-label{font-size:11px;font-weight:600;color:var(--t3);letter-spacing:0.03em;margin-bottom:6px}
+.kpi-row{display:flex;align-items:baseline;gap:6px}
+.kpi-val{font-size:34px;font-weight:700;letter-spacing:-1.5px;line-height:1}
+.kpi-unit{font-size:14px;font-weight:600;color:var(--t3)}
+.kpi-spark{margin-top:12px;height:28px}
+.kpi-desc{font-size:11px;font-weight:500;color:var(--t3);margin-top:8px}
+
+/* ═══ DONUT CHART ═══ */
+.donut-wrap{display:flex;align-items:center;gap:20px}
+.donut-svg{flex-shrink:0}
+.donut-legend{display:flex;flex-direction:column;gap:8px;flex:1}
+.dl-item{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--t2)}
+.dl-dot{width:8px;height:8px;border-radius:3px;flex-shrink:0}
+.dl-val{margin-left:auto;font-weight:700;color:var(--t1);font-variant-numeric:tabular-nums}
+
+/* ═══ TIMELINE ═══ */
+.tl-grid{display:flex;align-items:flex-end;gap:3px;height:64px}
+.tl-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.tl-bar{width:100%;border-radius:3px 3px 1px 1px;min-height:2px;transition:height 500ms cubic-bezier(.34,1.56,.64,1)}
+.tl-h{font-size:9px;font-weight:600;color:var(--t4);letter-spacing:0.02em}
+
+/* ═══ FILTERS ═══ */
+.filters{display:flex;gap:5px;margin-bottom:20px;flex-wrap:wrap}
+.fbtn{
+  padding:5px 12px;border-radius:7px;font-size:11px;font-weight:600;
+  cursor:pointer;border:1px solid var(--b0);color:var(--t3);
+  background:transparent;font-family:inherit;transition:all 160ms;
+  display:flex;align-items:center;gap:5px;
+}
+.fbtn:hover{border-color:var(--b1);color:var(--t2);background:var(--s1)}
+.fbtn.on{background:var(--blue-s);border-color:var(--blue-b);color:var(--blue)}
+.fnum{
+  font-size:9px;font-weight:700;min-width:16px;height:16px;
+  display:grid;place-items:center;border-radius:4px;background:var(--s1);
+}
+.fbtn.on .fnum{background:var(--blue-s)}
+
+/* ═══ SECTION DIVIDERS ═══ */
+.sdiv{display:flex;align-items:center;gap:10px;margin:28px 0 14px}
+.sdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.slbl{font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--t3)}
+.sline{flex:1;height:1px;background:linear-gradient(90deg,var(--b0),transparent 80%)}
+.scnt{font-size:10px;font-weight:600;color:var(--t4)}
+
+/* ═══ CALL CARDS ═══ */
+.cgrid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));
+  gap:14px;margin-bottom:6px;
+}
+@media(max-width:800px){.cgrid{grid-template-columns:1fr}}
+
+.cc{
+  background:var(--s0);border:1px solid var(--b0);border-radius:var(--r);
+  overflow:hidden;transition:border-color 200ms,transform 200ms,box-shadow 200ms;
+}
+.cc:hover{border-color:var(--b2);transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,0,0,0.3)}
+.cc.urgent{border-left:2px solid var(--red)}
+.cc.lead{border-left:2px solid var(--green)}
+.cc.followup{border-left:2px solid var(--amber)}
+.cc.info{border-left:2px solid var(--violet)}
+
+.cc-top{padding:16px 18px 10px;display:flex;align-items:flex-start;gap:12px}
+.cc-av{
+  width:38px;height:38px;border-radius:var(--rs);
+  display:grid;place-items:center;font-weight:700;font-size:13px;
+  letter-spacing:-0.3px;color:#fff;flex-shrink:0;
+  position:relative;
+}
+.cc-av::after{content:'';position:absolute;inset:0;border-radius:var(--rs);border:1px solid rgba(255,255,255,0.1)}
+.av-r{background:linear-gradient(135deg,#9f1239,#e11d48)}
+.av-g{background:linear-gradient(135deg,#065f46,#10b981)}
+.av-a{background:linear-gradient(135deg,#78350f,#d97706)}
+.av-v{background:linear-gradient(135deg,#4c1d95,#8b5cf6)}
+
+.cc-info{flex:1;min-width:0}
+.cc-name{font-size:13px;font-weight:700;color:var(--t1);letter-spacing:-0.2px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.cc-meta{font-size:11px;font-weight:500;color:var(--t3);margin-top:3px;display:flex;align-items:center;gap:5px}
+.cc-meta svg{opacity:.45;flex-shrink:0}
+.cc-time{font-size:10px;font-weight:600;color:var(--t4);flex-shrink:0;margin-top:2px}
+
+.ptag{font-size:8px;font-weight:700;letter-spacing:0.06em;padding:2px 6px;border-radius:4px;text-transform:uppercase}
+.pt-u{background:var(--red-s);color:var(--red);border:1px solid var(--red-b)}
+.pt-h{background:var(--green-s);color:var(--green);border:1px solid var(--green-b)}
+.pt-w{background:var(--amber-s);color:var(--amber);border:1px solid var(--amber-b)}
+.pt-n{background:var(--violet-s);color:var(--violet);border:1px solid var(--violet-b)}
+
+.cc-body{padding:0 18px 14px}
+.cc-sum{font-size:12.5px;font-weight:400;color:var(--t2);line-height:1.65;margin-bottom:12px}
+.cc-sum strong{color:var(--t1);font-weight:600}
+
+.cc-act{
+  background:var(--s1);border:1px solid var(--b0);border-radius:var(--rs);
+  padding:10px 12px;
+}
+.cc-act-lbl{
+  font-size:8px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--t3);margin-bottom:4px;display:flex;align-items:center;gap:4px;
+}
+.cc-act-lbl svg{opacity:.5}
+.cc-act-txt{font-size:12px;font-weight:600;color:var(--t1);line-height:1.4}
+
+.cc-foot{
+  padding:10px 18px;display:flex;align-items:center;gap:5px;
+  flex-wrap:wrap;border-top:1px solid var(--b0);
+}
+.ctag{
+  font-size:9px;font-weight:600;padding:2px 7px;border-radius:4px;
+  background:var(--s2);color:var(--t2);letter-spacing:0.01em;
+}
+.cbtn{
+  margin-left:auto;display:inline-flex;align-items:center;gap:4px;
+  padding:5px 12px;border-radius:var(--rxs);font-size:10px;font-weight:700;
+  cursor:pointer;border:none;font-family:inherit;transition:all 160ms;
+  letter-spacing:0.02em;
+}
+.cbtn:hover{transform:translateY(-1px)}
+.cbtn-r{background:var(--red-s);color:var(--red);border:1px solid var(--red-b)}
+.cbtn-r:hover{background:rgba(244,63,94,0.18)}
+.cbtn-g{background:var(--green-s);color:var(--green);border:1px solid var(--green-b)}
+.cbtn-g:hover{background:rgba(16,185,129,0.18)}
+.cbtn-a{background:var(--amber-s);color:var(--amber);border:1px solid var(--amber-b)}
+.cbtn-a:hover{background:rgba(245,158,11,0.18)}
+.cbtn-v{background:var(--violet-s);color:var(--violet);border:1px solid var(--violet-b)}
+.cbtn-v:hover{background:rgba(139,92,246,0.18)}
+
+/* ═══ FOOTER ═══ */
+footer{
+  margin-top:32px;padding:20px 0;border-top:1px solid var(--b0);
+  display:flex;justify-content:center;gap:20px;
+}
+.flink{
+  color:var(--t3);text-decoration:none;cursor:pointer;background:none;border:none;
+  font-family:inherit;font-size:11px;font-weight:600;transition:color 160ms;
+  letter-spacing:0.01em;
+}
+.flink:hover{color:var(--blue)}
+
+/* ═══ ANIMATIONS ═══ */
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.au{animation:up 480ms cubic-bezier(.22,1,.36,1) forwards;opacity:0}
+.ap{animation:pop 400ms cubic-bezier(.22,1,.36,1) forwards;opacity:0}
+.d0{animation-delay:0ms}.d1{animation-delay:40ms}.d2{animation-delay:80ms}
+.d3{animation-delay:120ms}.d4{animation-delay:160ms}.d5{animation-delay:200ms}
+.d6{animation-delay:240ms}.d7{animation-delay:280ms}.d8{animation-delay:320ms}
+</style>
+</head>
+<body>
+
+<div class="ambient">
+  <div class="orb" style="width:500px;height:500px;top:-200px;left:15%;background:rgba(59,130,246,0.04)"></div>
+  <div class="orb" style="width:400px;height:400px;bottom:-100px;right:10%;background:rgba(139,92,246,0.03)"></div>
+</div>
+
+<nav>
+  <div class="nav-mark"><svg width="16" height="16" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+  <span class="nav-title">Morning Briefing</span>
+  <div class="nav-sep"></div>
+  <span class="nav-sub" id="navDate"></span>
+  <div class="nav-r">
+    <span class="pill pill-g" id="navPill">10 calls</span>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div id="bento"></div>
+  <div id="filters"></div>
+  <div id="sections"></div>
+  <footer>
+    <button class="flink" onclick="say('Give me a fresh call briefing')">Refresh Briefing</button>
+    <button class="flink" onclick="say('Send follow-up texts to everyone outstanding')">Send All Follow-ups</button>
+    <button class="flink" onclick="say('Show me the weekly pipeline')">Weekly Pipeline</button>
+  </footer>
+</div>
+
+<script>
+/* ═══ SVG ICONS (Lucide) ═══ */
+const I={
+  zap:'<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  phone:'<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+  alert:'<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>',
+  trend:'<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
+  clock:'<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  dollar:'<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+  cal:'<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>',
+  clip:'<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>',
+  file:'<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>',
+  bar:'<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>',
+};
+
+/* ═══ DATA ═══ */
+const D=[
+  {id:1,caller:"Maria Gonzalez",phone:"(480) 555-0147",time:"7:42 AM",hour:7,cat:"urgent",pri:"urgent",sum:'AC stopped overnight. <strong>2-year-old at home</strong> — 85°F inside. Returning customer, last service Oct 2025.',act:"Emergency dispatch — call ASAP to confirm ETA",tags:["AC Repair","Emergency","Returning"],rev:450},
+  {id:2,caller:"Tom Richardson",phone:"(602) 555-0283",time:"8:05 AM",hour:8,cat:"urgent",pri:"urgent",sum:'Water leaking from ceiling. <strong>Burst pipe in wall</strong>. Main water shut off. Has 3 other quotes.',act:"Call within 30 min — competitor risk",tags:["Plumbing","Emergency"],rev:1200},
+  {id:3,caller:"Jennifer Walsh",phone:"(480) 555-0391",time:"8:22 AM",hour:8,cat:"urgent",pri:"urgent",sum:'Called re: <strong>$6,800 system replacement</strong> estimate from Tuesday. Wants to start this week. Husband on board.',act:"Close the deal — confirm schedule, collect deposit",tags:["HVAC Install","Close Ready"],rev:6800},
+  {id:4,caller:"David Kim",phone:"(623) 555-0154",time:"8:48 AM",hour:8,cat:"lead",pri:"hot",sum:'New construction, <strong>no HVAC</strong>. 2,400 sqft two-story. Needs quote this week. Found us on Google.',act:"Schedule site visit for measurement",tags:["New Install","Google"],rev:8500},
+  {id:5,caller:"Sarah Chen",phone:"(480) 555-0726",time:"9:15 AM",hour:9,cat:"lead",pri:"hot",sum:'Wants <strong>whole-home water filtration</strong>. High mineral content. Budget $2-3K. Referral from Jennifer Walsh.',act:"Send info packet + schedule consultation",tags:["Water Filtration","Referral"],rev:2500},
+  {id:6,caller:"Mike Thornton",phone:"(602) 555-0489",time:"9:33 AM",hour:9,cat:"lead",pri:"hot",sum:'Restaurant owner. <strong>Walk-in cooler</strong> making noise, not cold enough. Open to maintenance contract.',act:"Quote repair + present maintenance plan",tags:["Commercial","Refrigeration"],rev:1800},
+  {id:7,caller:"Lisa Park",phone:"(480) 555-0612",time:"10:10 AM",hour:10,cat:"lead",pri:"hot",sum:'<strong>Smart thermostat + zone control</strong> for 2nd floor. Trane system. Also interested in air purifier — upsell.',act:"Schedule assessment — triple upsell opportunity",tags:["Smart Home","IAQ"],rev:1500},
+  {id:8,caller:"Robert James",phone:"(623) 555-0847",time:"10:45 AM",hour:10,cat:"followup",pri:"warm",sum:'Asking about <strong>maintenance plan</strong> discussed last month. Spring tune-up still $149? Checking with wife.',act:"Follow up Thursday — send brochure",tags:["Maintenance","Price Check"],rev:149},
+  {id:9,caller:"Nancy Miller",phone:"(480) 555-0935",time:"11:20 AM",hour:11,cat:"followup",pri:"warm",sum:'Returning customer — <strong>duct cleaning Jan 2026</strong>. Musty smell again. Possible mold. Not urgent.',act:"Schedule inspection — check warranty on previous work",tags:["Duct Cleaning","Warranty"],rev:400},
+  {id:10,caller:"Jake — AZ Supply Co.",phone:"(602) 555-0100",time:"11:45 AM",hour:11,cat:"info",pri:"normal",sum:'<strong>Trane compressor</strong> for Walsh job arrives Wednesday. 10% off Carrier filters this month on 50+ order.',act:"Note: parts arriving Wed. Check filter inventory.",tags:["Vendor","Parts"],rev:0},
+];
+
+const CAT={
+  urgent:{lbl:"Urgent Callbacks",color:"var(--red)",cc:"urgent",av:"av-r",btn:"cbtn-r",icon:"phone",blbl:"Call Back"},
+  lead:{lbl:"Hot Leads",color:"var(--green)",cc:"lead",av:"av-g",btn:"cbtn-g",icon:"cal",blbl:"Schedule"},
+  followup:{lbl:"Follow-Ups",color:"var(--amber)",cc:"followup",av:"av-a",btn:"cbtn-a",icon:"clip",blbl:"Follow Up"},
+  info:{lbl:"Info / Vendor",color:"var(--violet)",cc:"info",av:"av-v",btn:"cbtn-v",icon:"file",blbl:"Note"},
+};
+const PRI={urgent:{l:"URGENT",c:"pt-u"},hot:{l:"HOT",c:"pt-h"},warm:{l:"WARM",c:"pt-w"},normal:{l:"INFO",c:"pt-n"}};
+
+/* ═══ SPARKLINE SVG GENERATOR ═══ */
+function sparkSVG(pts,w,h,color){
+  const max=Math.max(...pts,1),min=Math.min(...pts,0);
+  const range=max-min||1;
+  const coords=pts.map((v,i)=>{
+    const x=(i/(pts.length-1))*w;
+    const y=h-((v-min)/range)*h;
+    return `${x},${y}`;
+  });
+  const path=`M${coords.join(' L')}`;
+  const area=`${path} L${w},${h} L0,${h} Z`;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none">
+    <defs><linearGradient id="sg-${color.replace(/[^a-z0-9]/g,'')}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${color}" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="url(#sg-${color.replace(/[^a-z0-9]/g,'')})" />
+    <path d="${path}" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+/* ═══ DONUT SVG ═══ */
+function donutSVG(slices,size,thickness){
+  const r=(size-thickness)/2;
+  const cx=size/2,cy=size/2;
+  const circ=2*Math.PI*r;
+  const total=slices.reduce((s,sl)=>s+sl.val,0)||1;
+  let offset=0;
+  let paths='';
+  slices.forEach(sl=>{
+    const pct=sl.val/total;
+    const dash=pct*circ;
+    const gap=circ-dash;
+    paths+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${sl.color}" stroke-width="${thickness}"
+      stroke-dasharray="${dash} ${gap}" stroke-dashoffset="${-offset}" stroke-linecap="round"
+      style="transition:stroke-dasharray 600ms cubic-bezier(.34,1.56,.64,1),stroke-dashoffset 600ms"/>`;
+    offset+=dash;
+  });
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg)">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="${thickness}"/>
+    ${paths}
+  </svg>`;
+}
+
+/* ═══ RENDER ═══ */
+let filt='all';
+
+function init(){
+  const now=new Date();
+  document.getElementById('navDate').textContent=now.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  document.getElementById('navPill').textContent=D.length+' calls';
+  renderBento();
+  renderFilters();
+  renderSections();
+}
+
+function renderBento(){
+  const u=D.filter(c=>c.cat==='urgent').length;
+  const l=D.filter(c=>c.cat==='lead').length;
+  const f=D.filter(c=>c.cat==='followup').length;
+  const rev=D.reduce((s,c)=>s+c.rev,0);
+  const revFmt=rev>=1000?'$'+(rev/1000).toFixed(1)+'k':'$'+rev;
+
+  // Sparkline data (fake weekly trends)
+  const sparkU=[1,2,1,3,2,3,u];
+  const sparkL=[2,3,2,4,3,3,l];
+  const sparkF=[3,2,1,2,3,2,f];
+  const sparkR=[8,12,9,15,11,13,rev/1000];
+
+  // Timeline
+  const hrs={};
+  for(let h=7;h<=12;h++)hrs[h]={n:0,urg:false};
+  D.forEach(c=>{if(hrs[c.hour]){hrs[c.hour].n++;if(c.cat==='urgent')hrs[c.hour].urg=true}});
+  const mx=Math.max(...Object.values(hrs).map(h=>h.n),1);
+  const tlHTML=Object.entries(hrs).map(([h,d])=>{
+    const pct=(d.n/mx)*100;
+    const col=d.urg?'var(--red)':d.n>0?'var(--blue)':'var(--s2)';
+    const lb=+h>12?(h-12)+'p':h+'a';
+    return `<div class="tl-col"><div class="tl-bar" style="height:${Math.max(pct,6)}%;background:${col}"></div><div class="tl-h">${lb}</div></div>`;
+  }).join('');
+
+  // Donut
+  const byCat={};
+  D.forEach(c=>{byCat[c.cat]=(byCat[c.cat]||0)+c.rev});
+  const donutSlices=[
+    {val:byCat.urgent||0,color:'#f43f5e',label:'Urgent'},
+    {val:byCat.lead||0,color:'#10b981',label:'Leads'},
+    {val:byCat.followup||0,color:'#f59e0b',label:'Follow-up'},
+    {val:byCat.info||0,color:'#8b5cf6',label:'Vendor'},
+  ].filter(s=>s.val>0);
+  const donut=donutSVG(donutSlices,100,10);
+  const total=donutSlices.reduce((s,sl)=>s+sl.val,0);
+  const legHTML=donutSlices.map(s=>
+    `<div class="dl-item"><div class="dl-dot" style="background:${s.color}"></div>${s.label}<span class="dl-val">$${s.val>=1000?(s.val/1000).toFixed(1)+'k':s.val}</span></div>`
+  ).join('');
+
+  document.getElementById('bento').innerHTML=`<div class="bento">
+    <div class="c c-red s3 ap d0">
+      <div class="kpi-icon" style="background:var(--red-s);color:var(--red)">${I.alert}</div>
+      <div class="kpi-label">Urgent Callbacks</div>
+      <div class="kpi-row"><span class="kpi-val" style="color:var(--red)">${u}</span></div>
+      <div class="kpi-spark">${sparkSVG(sparkU,200,28,'#f43f5e')}</div>
+      <div class="kpi-desc">Response needed within 1 hour</div>
+    </div>
+    <div class="c c-green s3 ap d1">
+      <div class="kpi-icon" style="background:var(--green-s);color:var(--green)">${I.trend}</div>
+      <div class="kpi-label">Hot Leads</div>
+      <div class="kpi-row"><span class="kpi-val" style="color:var(--green)">${l}</span></div>
+      <div class="kpi-spark">${sparkSVG(sparkL,200,28,'#10b981')}</div>
+      <div class="kpi-desc">Ready to book or quote</div>
+    </div>
+    <div class="c c-amber s3 ap d2">
+      <div class="kpi-icon" style="background:var(--amber-s);color:var(--amber)">${I.clock}</div>
+      <div class="kpi-label">Follow-Ups</div>
+      <div class="kpi-row"><span class="kpi-val" style="color:var(--amber)">${f}</span></div>
+      <div class="kpi-spark">${sparkSVG(sparkF,200,28,'#f59e0b')}</div>
+      <div class="kpi-desc">Check back this week</div>
+    </div>
+    <div class="c c-blue s3 ap d3">
+      <div class="kpi-icon" style="background:var(--blue-s);color:var(--blue)">${I.dollar}</div>
+      <div class="kpi-label">Revenue Potential</div>
+      <div class="kpi-row"><span class="kpi-val" style="color:var(--blue)">${revFmt}</span></div>
+      <div class="kpi-spark">${sparkSVG(sparkR,200,28,'#3b82f6')}</div>
+      <div class="kpi-desc">From today's actionable calls</div>
+    </div>
+    <div class="c s5 au d4">
+      <div class="card-title" style="font-size:11px;font-weight:700;color:var(--t3);letter-spacing:0.04em;margin-bottom:14px;display:flex;align-items:center;gap:6px">${I.bar} CALL TIMELINE</div>
+      <div class="tl-grid">${tlHTML}</div>
+    </div>
+    <div class="c s7 au d5">
+      <div class="card-title" style="font-size:11px;font-weight:700;color:var(--t3);letter-spacing:0.04em;margin-bottom:14px;display:flex;align-items:center;gap:6px">${I.dollar} REVENUE BREAKDOWN</div>
+      <div class="donut-wrap">
+        <div class="donut-svg">${donut}</div>
+        <div class="donut-legend">${legHTML}
+          <div class="dl-item" style="margin-top:4px;padding-top:6px;border-top:1px solid var(--b0)"><strong style="color:var(--t1);font-weight:700">Total</strong><span class="dl-val" style="color:var(--blue)">$${total>=1000?(total/1000).toFixed(1)+'k':total}</span></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderFilters(){
+  const counts={all:D.length};
+  D.forEach(c=>counts[c.cat]=(counts[c.cat]||0)+1);
+  const items=[{k:'all',l:'All'},{k:'urgent',l:'Urgent'},{k:'lead',l:'Leads'},{k:'followup',l:'Follow-up'},{k:'info',l:'Info'}];
+  document.getElementById('filters').innerHTML=`<div class="filters au d6">${items.map(f=>
+    `<button class="fbtn${filt===f.k?' on':''}" onclick="setF('${f.k}')">${f.l}<span class="fnum">${counts[f.k]||0}</span></button>`
+  ).join('')}</div>`;
+}
+
+function setF(k){filt=k;renderFilters();renderSections()}
+
+function renderSections(){
+  const el=document.getElementById('sections');
+  const filtered=filt==='all'?D:D.filter(c=>c.cat===filt);
+  const grouped={};
+  filtered.forEach(c=>{if(!grouped[c.cat])grouped[c.cat]=[];grouped[c.cat].push(c)});
+  let html='',ci=0;
+  ['urgent','lead','followup','info'].forEach(cat=>{
+    if(!grouped[cat])return;
+    const cfg=CAT[cat];
+    html+=`<div class="sdiv au d${Math.min(ci+6,8)}">
+      <div class="sdot" style="background:${cfg.color};box-shadow:0 0 8px ${cfg.color}"></div>
+      <div class="slbl">${cfg.lbl}</div><div class="sline"></div>
+      <div class="scnt">${grouped[cat].length}</div>
+    </div><div class="cgrid">${grouped[cat].map(c=>{ci++;return card(c,cfg,ci)}).join('')}</div>`;
+  });
+  if(!filtered.length)html='<div style="text-align:center;padding:48px;color:var(--t4);font-size:12px;font-weight:500">No calls in this category</div>';
+  el.innerHTML=html;
+}
+
+function card(c,cfg,i){
+  const ini=c.caller.split(' ').map(w=>w[0]).join('').slice(0,2);
+  const p=PRI[c.pri];
+  return`<div class="cc ${cfg.cc} au d${Math.min(i,8)}">
+    <div class="cc-top">
+      <div class="cc-av ${cfg.av}">${ini}</div>
+      <div class="cc-info">
+        <div class="cc-name">${c.caller} <span class="ptag ${p.c}">${p.l}</span></div>
+        <div class="cc-meta">${I.phone} ${c.phone} <span style="color:var(--t4)">·</span> ${c.time}</div>
+      </div>
+      <div class="cc-time">${c.time}</div>
+    </div>
+    <div class="cc-body">
+      <div class="cc-sum">${c.sum}</div>
+      <div class="cc-act">
+        <div class="cc-act-lbl">${I.zap} ACTION REQUIRED</div>
+        <div class="cc-act-txt">${c.act}</div>
+      </div>
+    </div>
+    <div class="cc-foot">
+      ${c.tags.map(t=>`<span class="ctag">${t}</span>`).join('')}
+      <button class="cbtn ${cfg.btn}" onclick="say('${cfg.blbl==='Call Back'?'Call back':cfg.blbl==='Schedule'?'Schedule appointment for':cfg.blbl==='Follow Up'?'Draft follow-up for':'Note about'} ${c.caller} at ${c.phone}')">
+        ${I[cfg.icon]} ${cfg.blbl}
+      </button>
+    </div>
+  </div>`;
+}
+
+function say(t){window.parent.postMessage({type:'canvas-action',action:'speak',text:t},'*')}
+
+init();
+</script>
+</body>
+</html>
