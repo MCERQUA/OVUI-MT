@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mesh Dashboard</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0a0f1a;--panel:#131c2e;--panel2:#1a2540;--border:#1e3050;
+    --blue:#3b82f6;--blue-d:#1d4ed8;--red:#ef4444;--green:#22c55e;
+    --yellow:#f59e0b;--text:#e2e8f0;--muted:#64748b;--faint:#0f1929;
+    --tag-ticket:#1e40af;--tag-urgent:#7f1d1d;--tag-update:#14532d;
+  }
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px}
+  a{color:var(--blue);text-decoration:none}
+
+  /* ── header ── */
+  .header{
+    position:sticky;top:0;z-index:100;
+    background:var(--panel);border-bottom:1px solid var(--border);
+    padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  }
+  .header-title{font-size:15px;font-weight:600;color:var(--blue);white-space:nowrap}
+  .header-sub{font-size:12px;color:var(--muted)}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}
+  .status-dot.live{background:var(--green);box-shadow:0 0 6px var(--green)}
+  .status-dot.err{background:var(--red)}
+  .header-right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .header-select{background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    padding:4px 8px;border-radius:6px;font-size:12px;cursor:pointer}
+  .refresh-btn{background:var(--blue-d);color:#fff;border:none;padding:5px 12px;
+    border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap}
+  .refresh-btn:hover{background:var(--blue)}
+
+  /* ── layout ── */
+  .layout{display:grid;grid-template-columns:1fr;gap:0;min-height:calc(100vh - 49px)}
+  @media(min-width:900px){
+    .layout{grid-template-columns:360px 1fr}
+  }
+
+  .sidebar{border-right:1px solid var(--border);overflow-y:auto;max-height:calc(100vh - 49px)}
+  .main{overflow-y:auto;max-height:calc(100vh - 49px)}
+
+  /* ── section ── */
+  .section{border-bottom:1px solid var(--border)}
+  .section-header{
+    display:flex;align-items:center;gap:8px;padding:10px 14px;
+    cursor:pointer;user-select:none;background:var(--panel);
+    position:sticky;top:0;z-index:10;
+  }
+  .section-header:hover{background:var(--panel2)}
+  .section-title{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .section-count{
+    background:var(--panel2);border:1px solid var(--border);
+    padding:1px 6px;border-radius:10px;font-size:11px;color:var(--text);
+    min-width:20px;text-align:center;
+  }
+  .section-count.urgent{background:var(--tag-urgent);border-color:#991b1b;color:#fca5a5}
+  .section-body{display:block}
+  .section-body.collapsed{display:none}
+  .toggle-icon{font-size:10px;color:var(--muted);margin-left:auto}
+
+  /* ── ticket item ── */
+  .ticket{
+    padding:10px 14px;border-bottom:1px solid var(--border);
+    display:flex;flex-direction:column;gap:4px;
+    transition:background .1s;
+  }
+  .ticket:hover{background:var(--panel2)}
+  .ticket-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .tag{
+    font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;
+    text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;
+  }
+  .tag-client{background:#1e293b;color:#94a3b8;border:1px solid var(--border)}
+  .tag-scope-system{background:#1a2e1a;color:#86efac;border:1px solid #166534;font-size:9px}
+  .tag-urgent{background:var(--tag-urgent);color:#fca5a5}
+  .tag-ticket{background:var(--tag-ticket);color:#93c5fd}
+  .tag-update{background:var(--tag-update);color:#86efac}
+  .tag-note{background:#1a1a2e;color:#a78bfa;border:1px solid #312e81}
+  .tag-kind{background:#1e293b;color:#94a3b8;border:1px solid var(--border);font-size:9px}
+  .tag-unread{background:#1c3a5e;color:#7dd3fc;border:1px solid #1d4ed8}
+  .tag-read{background:var(--faint);color:var(--muted);border:1px solid var(--border)}
+  .ticket-text{font-size:13px;color:var(--text);line-height:1.5}
+  .ticket-preview{font-size:12px;color:var(--muted);line-height:1.4}
+  .ticket-id{font-size:10px;color:var(--muted)}
+
+  /* ── message item ── */
+  .msg{padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer}
+  .msg:hover{background:var(--panel2)}
+  .msg.unread{border-left:3px solid var(--blue);padding-left:11px}
+  .msg.unread-urgent{border-left:3px solid var(--red);padding-left:11px}
+  .msg-header{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+  .msg-from{font-size:12px;font-weight:600;color:var(--text)}
+  .msg-date{font-size:11px;color:var(--muted);margin-left:auto}
+  .msg-subject{font-size:13px;color:var(--text);margin-bottom:3px}
+  .msg-preview{font-size:12px;color:var(--muted);line-height:1.4}
+
+  /* ── agent tabs (full view) ── */
+  .agent-tabs{display:flex;gap:0;border-bottom:1px solid var(--border);overflow-x:auto;
+    background:var(--panel);padding:0 14px;flex-wrap:nowrap}
+  .agent-tab{
+    padding:8px 14px;font-size:12px;cursor:pointer;white-space:nowrap;
+    border-bottom:2px solid transparent;color:var(--muted);transition:all .15s;
+    flex-shrink:0;
+  }
+  .agent-tab:hover{color:var(--text)}
+  .agent-tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+  .agent-tab .tab-badge{
+    display:inline-block;background:var(--panel2);padding:1px 5px;
+    border-radius:8px;font-size:10px;margin-left:4px;
+  }
+  .agent-tab .tab-badge.has-msgs{background:var(--blue-d);color:#93c5fd}
+
+  /* ── empty state ── */
+  .empty{padding:24px 14px;text-align:center;color:var(--muted);font-size:13px}
+
+  /* ── session log ── */
+  .session-item{padding:8px 14px;border-bottom:1px solid var(--border)}
+  .session-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:3px}
+  .mood-happy{color:var(--green)}
+  .mood-frustrated{color:var(--red)}
+  .mood-neutral{color:var(--muted)}
+  .mood-confused{color:var(--yellow)}
+
+  /* ── expanded message modal ── */
+  .modal-overlay{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);
+    z-index:200;align-items:center;justify-content:center;padding:16px;
+  }
+  .modal-overlay.open{display:flex}
+  .modal{
+    background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    max-width:680px;width:100%;max-height:85vh;overflow-y:auto;padding:20px;
+  }
+  .modal-close{float:right;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer}
+  .modal-close:hover{color:var(--text)}
+  .modal-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:12px;padding-right:30px}
+  .modal-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .modal-body{font-size:13px;color:#cbd5e1;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+
+  /* ── last updated bar ── */
+  .updated-bar{
+    position:fixed;bottom:0;left:0;right:0;
+    background:var(--panel);border-top:1px solid var(--border);
+    padding:4px 14px;font-size:11px;color:var(--muted);
+    display:flex;gap:8px;align-items:center;
+  }
+  .spinner{width:10px;height:10px;border:2px solid var(--muted);border-top-color:var(--blue);
+    border-radius:50%;animation:spin .7s linear infinite;display:none}
+  .spinner.active{display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="status-dot" id="statusDot"></div>
+  <div class="header-title" id="headerTitle">Mesh Dashboard</div>
+  <div class="header-sub" id="headerSub">Loading...</div>
+  <div class="header-right">
+    <select class="header-select" id="agentSelect" style="display:none" onchange="switchAgent(this.value)">
+      <option value="">All Agents</option>
+    </select>
+    <button class="refresh-btn" onclick="loadData()">Refresh</button>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar" id="sidebar">
+    <div id="ticketsPanel"></div>
+    <div id="sessionsPanel"></div>
+  </div>
+  <div class="main" id="mainPanel">
+    <div id="agentTabsContainer" style="display:none">
+      <div class="agent-tabs" id="agentTabs"></div>
+    </div>
+    <div id="messagesContent"></div>
+  </div>
+</div>
+
+<div class="updated-bar">
+  <div class="spinner" id="spinner"></div>
+  <span id="updatedAt">—</span>
+</div>
+
+<!-- expanded message modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-meta" id="modalMeta"></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+var data = null;
+var currentAgent = null;
+var refreshInterval = null;
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function kindTag(k) {
+  var map = {
+    'announcement':'#1e40af:#93c5fd',
+    'task-result':'#14532d:#86efac',
+    'hitl':'#7f1d1d:#fca5a5',
+    'task':'#3b3000:#fde68a',
+    'decision':'#1a1a2e:#a78bfa',
+    'message':'#1e293b:#94a3b8',
+    'bg-job':'#1e293b:#94a3b8',
+    'nightly-reflection':'#0c2a2a:#67e8f9',
+  };
+  var c = map[k] || '#1e293b:#94a3b8';
+  var parts = c.split(':');
+  return '<span class="tag" style="background:'+parts[0]+';color:'+parts[1]+'">'+esc(k)+'</span>';
+}
+function clientTag(c) {
+  return '<span class="tag tag-client">'+esc(c)+'</span>';
+}
+function timeAgo(dateStr) {
+  if (!dateStr) return '';
+  var now = new Date();
+  var then = new Date(dateStr + (dateStr.length===10 ? 'T00:00:00Z' : ''));
+  if (isNaN(then)) return dateStr;
+  var diff = Math.floor((now - then) / 1000);
+  if (diff < 60) return diff + 's ago';
+  if (diff < 3600) return Math.floor(diff/60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff/3600) + 'h ago';
+  return Math.floor(diff/86400) + 'd ago';
+}
+
+// ── tickets panel ─────────────────────────────────────────────────────────────
+function renderTickets(tickets) {
+  if (!tickets) return '';
+  var urgentCount = tickets.urgent ? tickets.urgent.length : 0;
+  var ticketCount = tickets.tickets ? tickets.tickets.length : 0;
+  var updateCount = tickets.updates ? tickets.updates.length : 0;
+  var total = tickets.total || 0;
+
+  var html = '<div class="section">';
+
+  // Urgent
+  if (urgentCount > 0) {
+    html += '<div class="section-header" onclick="toggleSection(\'urgent-body\')">';
+    html += '<span class="section-title">Urgent</span>';
+    html += '<span class="section-count urgent">'+urgentCount+'</span>';
+    html += '<span class="toggle-icon" id="toggle-urgent-body">▼</span></div>';
+    html += '<div class="section-body" id="urgent-body">';
+    tickets.urgent.forEach(function(t) {
+      html += renderTicketItem(t, 'urgent');
+    });
+    html += '</div>';
+  }
+
+  // Open tickets
+  if (ticketCount > 0) {
+    html += '<div class="section-header" onclick="toggleSection(\'ticket-body\')">';
+    html += '<span class="section-title">Open Tickets</span>';
+    html += '<span class="section-count">'+ticketCount+'</span>';
+    html += '<span class="toggle-icon" id="toggle-ticket-body">▼</span></div>';
+    html += '<div class="section-body" id="ticket-body">';
+    tickets.tickets.forEach(function(t) {
+      html += renderTicketItem(t, 'ticket');
+    });
+    html += '</div>';
+  }
+
+  // Updates pending delivery
+  if (updateCount > 0) {
+    html += '<div class="section-header" onclick="toggleSection(\'update-body\')">';
+    html += '<span class="section-title">Pending Delivery</span>';
+    html += '<span class="section-count">'+updateCount+'</span>';
+    html += '<span class="toggle-icon" id="toggle-update-body">▼</span></div>';
+    html += '<div class="section-body collapsed" id="update-body">';
+    tickets.updates.forEach(function(t) {
+      html += renderTicketItem(t, 'update');
+    });
+    html += '</div>';
+  }
+
+  if (total === 0) {
+    html += '<div class="empty">No open client tickets</div>';
+  }
+
+  html += '</div>';
+  return html;
+}
+
+function renderTicketItem(t, type) {
+  var text = t.text || '';
+  var client = t.client || '';
+  // scope field (Pledge 40a4293d): 'system' tickets show a badge (client tickets have no badge)
+  var scope = t.scope || 'client';
+  // Extract ID from text like [id:010]
+  var idMatch = text.match(/\[id:(\d+)\]/);
+  var id = idMatch ? idMatch[1] : '';
+  // Extract type tag like [URGENT], [TICKET], etc.
+  var typeMatch = text.match(/\[([A-Z ]+)\]/g);
+  var tags = (typeMatch || []).filter(function(t){return t !== '[id:'+id+']';}).join(' ');
+  // Strip the id and leading tags for display
+  var clean = text.replace(/\[id:\d+\]\s*/g,'').replace(/\[([A-Z ]+)\]\s*/g,'');
+  // Strip trailing date added note
+  clean = clean.replace(/_\(added:.*\)_\s*$/,'').trim();
+
+  var tagClass = type === 'urgent' ? 'tag-urgent' : type === 'ticket' ? 'tag-ticket' : 'tag-update';
+
+  return '<div class="ticket">'
+    + '<div class="ticket-meta">'
+    + (scope === 'system' ? '<span class="tag tag-scope-system">sys</span>' : '')
+    + clientTag(client)
+    + (id ? '<span class="ticket-id">#'+esc(id)+'</span>' : '')
+    + (typeMatch && typeMatch.length ? '<span class="tag '+tagClass+'">'+esc(typeMatch[0].replace(/[\[\]]/g,''))+'</span>' : '')
+    + '</div>'
+    + '<div class="ticket-text">'+esc(clean)+'</div>'
+    + '</div>';
+}
+
+// ── sessions panel ────────────────────────────────────────────────────────────
+function renderSessions(sessions) {
+  if (!sessions || sessions.length === 0) return '';
+  var html = '<div class="section">';
+  html += '<div class="section-header" onclick="toggleSection(\'sessions-body\')">';
+  html += '<span class="section-title">Client Sessions</span>';
+  html += '<span class="section-count">'+sessions.length+'</span>';
+  html += '<span class="toggle-icon" id="toggle-sessions-body">▶</span></div>';
+  html += '<div class="section-body collapsed" id="sessions-body">';
+  sessions.slice().reverse().forEach(function(s) {
+    var mood = s.mood || 'neutral';
+    var moodClass = 'mood-' + mood;
+    html += '<div class="session-item">'
+      + '<div class="session-meta">'
+      + clientTag(s.user||'?')
+      + '<span class="'+moodClass+'" style="font-size:11px">'+esc(mood)+'</span>'
+      + '<span class="tag tag-read" style="margin-left:auto">'+esc(s.ts ? s.ts.substring(11,16)+' UTC' : '')+'</span>'
+      + '</div>'
+      + '<div style="font-size:12px;color:#94a3b8">'+esc(s.summary||'')+'</div>'
+      + (s.unresolved && s.unresolved !== 'none' ? '<div style="font-size:11px;color:'+getCSSVar('--red')+'">Unresolved: '+esc(s.unresolved)+'</div>' : '')
+      + '</div>';
+  });
+  html += '</div></div>';
+  return html;
+}
+
+function getCSSVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+// ── messages panel ────────────────────────────────────────────────────────────
+function renderMessages(agent, msgs, role) {
+  if (!msgs || msgs.length === 0) {
+    return '<div class="empty">No '+role+' messages'+(agent ? ' for '+agent : '')+'</div>';
+  }
+  return msgs.map(function(m) {
+    var unreadClass = m.unread ? (m.kind === 'hitl' ? 'unread-urgent' : 'unread') : '';
+    var onclick = "showMsg("+JSON.stringify(m)+")";
+    return '<div class="msg '+unreadClass+'" onclick=\''+onclick.replace(/'/g,'&#39;')+'\'>'
+      + '<div class="msg-header">'
+      + '<span class="msg-from">'+esc(m.from||'?')+'</span>'
+      + kindTag(m.kind)
+      + (m.unread ? '<span class="tag tag-unread">unread</span>' : '')
+      + '<span class="msg-date">'+esc(m.date||'')+'</span>'
+      + '</div>'
+      + '<div class="msg-subject">'+esc(m.subject||'')+'</div>'
+      + '<div class="msg-preview">'+esc(m.preview||'')+'</div>'
+      + '</div>';
+  }).join('');
+}
+
+// ── modal ─────────────────────────────────────────────────────────────────────
+function showMsg(m) {
+  document.getElementById('modalTitle').textContent = m.subject || '(no subject)';
+  document.getElementById('modalMeta').innerHTML =
+    '<span class="msg-from">'+esc(m.from)+'</span>'
+    + kindTag(m.kind)
+    + clientTag(m.id||'')
+    + '<span class="msg-date">'+esc(m.date||'')+'</span>';
+  document.getElementById('modalBody').textContent = m.preview || '(no preview)';
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+// ── agent tabs (full mode) ────────────────────────────────────────────────────
+function renderAgentTabs(agents, current) {
+  if (!agents) return '';
+  var tabs = '';
+  // "Host Inbox" tab first
+  var hostActive = current === '__host__' ? 'active' : '';
+  tabs += '<div class="agent-tab '+hostActive+'" onclick="switchAgent(\'__host__\')">Host Inbox</div>';
+  Object.keys(agents).sort().forEach(function(name) {
+    var a = agents[name];
+    var total = (a.inbox||[]).length + (a.sent||[]).length;
+    var unread = (a.inbox||[]).filter(function(m){return m.unread}).length
+               + (a.sent||[]).filter(function(m){return m.unread}).length;
+    var active = current === name ? 'active' : '';
+    tabs += '<div class="agent-tab '+active+'" onclick="switchAgent(\''+name+'\')">'+esc(name.replace('-desktop',''))
+      + (unread > 0 ? '<span class="tab-badge has-msgs">'+unread+'</span>' : (total > 0 ? '<span class="tab-badge">'+total+'</span>' : ''))
+      + '</div>';
+  });
+  return tabs;
+}
+
+function switchAgent(name) {
+  currentAgent = name;
+  renderMainPanel();
+  // Update tab active state
+  document.querySelectorAll('.agent-tab').forEach(function(el) {
+    el.classList.remove('active');
+    if (el.textContent.startsWith(name === '__host__' ? 'Host Inbox' : name.replace('-desktop',''))) {
+      el.classList.add('active');
+    }
+  });
+}
+
+// ── full panel render ─────────────────────────────────────────────────────────
+function renderMainPanel() {
+  if (!data) return;
+  var html = '';
+
+  if (data.mode === 'full') {
+    // Agent tabs
+    document.getElementById('agentTabsContainer').style.display = '';
+    document.getElementById('agentTabs').innerHTML = renderAgentTabs(data.agents, currentAgent || '__host__');
+
+    if (!currentAgent || currentAgent === '__host__') {
+      html += '<div class="section"><div class="section-header"><span class="section-title">Host Inbox — Unread</span>'
+        + '<span class="section-count '+(data.host_inbox && data.host_inbox.filter(function(m){return m.unread}).length > 0 ? 'urgent' : '')+'">'+((data.host_inbox||[]).filter(function(m){return m.unread}).length)+'</span>'
+        + '</div><div class="section-body">';
+      html += renderMessages('host', (data.host_inbox||[]).filter(function(m){return m.unread}), 'inbox');
+      html += '</div></div>';
+      if ((data.host_inbox||[]).filter(function(m){return !m.unread}).length > 0) {
+        html += '<div class="section"><div class="section-header" onclick="toggleSection(\'host-read\')"><span class="section-title">Host Inbox — Processed</span>'
+          + '<span class="section-count">'+((data.host_inbox||[]).filter(function(m){return !m.unread}).length)+'</span>'
+          + '<span class="toggle-icon" id="toggle-host-read">▶</span></div>';
+        html += '<div class="section-body collapsed" id="host-read">';
+        html += renderMessages('host', (data.host_inbox||[]).filter(function(m){return !m.unread}), 'inbox');
+        html += '</div></div>';
+      }
+    } else {
+      var agent = data.agents[currentAgent] || {};
+      var inboxMsgs = agent.inbox || [];
+      var sentMsgs = agent.sent || [];
+      var unreadInbox = inboxMsgs.filter(function(m){return m.unread});
+      var readInbox = inboxMsgs.filter(function(m){return !m.unread});
+
+      html += '<div class="section"><div class="section-header"><span class="section-title">'+esc(currentAgent)+' — From Host</span>'
+        + '<span class="section-count '+(unreadInbox.length>0?'urgent':'')+'">'+inboxMsgs.length+'</span>'
+        + '</div><div class="section-body">';
+      if (inboxMsgs.length === 0) {
+        html += '<div class="empty">No messages from host</div>';
+      } else {
+        if (unreadInbox.length) html += renderMessages(currentAgent, unreadInbox, 'inbox');
+        if (readInbox.length) html += renderMessages(currentAgent, readInbox, 'inbox');
+      }
+      html += '</div></div>';
+
+      html += '<div class="section"><div class="section-header"><span class="section-title">'+esc(currentAgent)+' — Sent to Host</span>'
+        + '<span class="section-count">'+sentMsgs.length+'</span>'
+        + '</div><div class="section-body">';
+      html += renderMessages(currentAgent, sentMsgs, 'sent');
+      html += '</div></div>';
+    }
+
+  } else {
+    // Agent mode (per-desktop filtered view)
+    var inboxMsgs = data.inbox || [];
+    var sentMsgs = data.sent || [];
+    var unreadInbox = inboxMsgs.filter(function(m){return m.unread});
+    var readInbox = inboxMsgs.filter(function(m){return !m.unread});
+
+    html += '<div class="section"><div class="section-header"><span class="section-title">From host@mesh</span>'
+      + '<span class="section-count '+(unreadInbox.length>0?'urgent':'')+'">'+inboxMsgs.length+'</span>'
+      + '</div><div class="section-body">';
+    if (unreadInbox.length) html += renderMessages(data.agent, unreadInbox, 'inbox');
+    if (readInbox.length) html += renderMessages(data.agent, readInbox, 'inbox');
+    if (inboxMsgs.length === 0) html += '<div class="empty">No messages from host</div>';
+    html += '</div></div>';
+
+    html += '<div class="section"><div class="section-header"><span class="section-title">Sent to host@mesh</span>'
+      + '<span class="section-count">'+sentMsgs.length+'</span>'
+      + '</div><div class="section-body">';
+    html += renderMessages(data.agent, sentMsgs, 'sent');
+    html += '</div></div>';
+  }
+
+  document.getElementById('messagesContent').innerHTML = html;
+}
+
+// ── section toggle ────────────────────────────────────────────────────────────
+function toggleSection(id) {
+  var el = document.getElementById(id);
+  var icon = document.getElementById('toggle-'+id);
+  if (!el) return;
+  var collapsed = el.classList.toggle('collapsed');
+  if (icon) icon.textContent = collapsed ? '▶' : '▼';
+}
+
+// ── data load ─────────────────────────────────────────────────────────────────
+async function loadData() {
+  var dot = document.getElementById('statusDot');
+  var spinner = document.getElementById('spinner');
+  spinner.classList.add('active');
+  try {
+    var fetch_ = window.authFetch || fetch;
+    var res = await fetch_('_data/mesh-dashboard.json?_=' + Date.now());
+    if (!res.ok) throw new Error(res.status);
+    data = await res.json();
+
+    dot.className = 'status-dot live';
+    document.getElementById('headerTitle').textContent =
+      data.mode === 'full' ? 'Mesh Dashboard — Full View' : 'Mesh Dashboard — ' + (data.agent || '');
+    document.getElementById('headerSub').textContent =
+      'Tickets: ' + (data.tickets ? data.tickets.total : 0)
+      + (data.mode === 'full' ? ' | Agents: ' + Object.keys(data.agents||{}).length : '')
+      + (data.host_inbox ? ' | Host inbox: ' + data.host_inbox.filter(function(m){return m.unread}).length + ' unread' : '');
+    document.getElementById('updatedAt').textContent = 'Updated ' + timeAgo(data.updated);
+
+    // Sidebar: tickets + sessions
+    var sideHtml = renderTickets(data.tickets);
+    if (data.client_sessions) sideHtml += renderSessions(data.client_sessions);
+    document.getElementById('sidebar').innerHTML = sideHtml;
+
+    // Main panel
+    renderMainPanel();
+
+  } catch(e) {
+    dot.className = 'status-dot err';
+    document.getElementById('headerSub').textContent = 'Error: ' + e.message;
+  }
+  spinner.classList.remove('active');
+}
+
+// ── init ──────────────────────────────────────────────────────────────────────
+loadData();
+refreshInterval = setInterval(loadData, 30000);
+
+// Stop refresh when page is hidden
+document.addEventListener('visibilitychange', function() {
+  if (document.hidden) {
+    clearInterval(refreshInterval);
+    refreshInterval = null;
+  } else if (!refreshInterval) {
+    loadData();
+    refreshInterval = setInterval(loadData, 30000);
+  }
+});
+</script>
+</body>
+</html>

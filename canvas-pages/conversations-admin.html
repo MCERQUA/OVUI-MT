@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JamBot Admin — Conversations</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0f1117;
+    color: #c9d1d9;
+    font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* SIDEBAR DRAWER */
+  .sb-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:40; }
+  .sb-overlay.open { display:block; }
+  .sidebar {
+    position: fixed; top:0; left:0; bottom:0; width:230px;
+    background: #0d1017; border-right: 1px solid #21262d;
+    z-index: 50; transform: translateX(-100%); transition: transform .22s ease;
+    display: flex; flex-direction: column;
+  }
+  .sidebar.open { transform: translateX(0); }
+  .sb-head { display:flex; justify-content:space-between; align-items:center; padding:14px; border-bottom:1px solid #21262d; flex-shrink:0; }
+  .sb-brand { font-size:14px; font-weight:700; color:#f0f6fc; }
+  .sb-close { width:28px; height:28px; background:#21262d; border:none; border-radius:6px; color:#8b949e; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .sb-close:hover { background:#30363d; color:#f0f6fc; }
+  .sb-list { flex:1; overflow-y:auto; padding:8px 0; }
+  .sb-item { padding:8px 14px; font-size:12px; color:#8b949e; cursor:pointer; display:flex; align-items:center; gap:8px; }
+  .sb-item:hover { background:#161b22; color:#c9d1d9; }
+  .sb-item.active { background:#1c2128; color:#f0f6fc; border-left:2px solid #7c3aed; padding-left:12px; }
+  .sb-div { height:1px; background:#21262d; margin:6px 0; }
+  .sb-section { padding:10px 14px 4px; font-size:10px; text-transform:uppercase; letter-spacing:.8px; color:#484f58; font-weight:600; }
+  .sb-client { padding:7px 14px; font-size:12px; color:#8b949e; display:flex; align-items:center; gap:7px; cursor:pointer; }
+  .sb-client:hover { color:#c9d1d9; background:#161b22; }
+  .sb-client.active-client { color:#f0f6fc; }
+  .dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+  .d-g { background:#3fb950; } .d-r { background:#f85149; } .d-y { background:#d29922; }
+
+  /* LAYOUT */
+  .main { flex:1; display:flex; flex-direction:column; overflow:hidden; min-width:0; }
+  .topbar { padding:11px 14px; border-bottom:1px solid #21262d; display:flex; align-items:center; gap:10px; flex-shrink:0; background:#0d1017; }
+  .menu-btn { width:32px; height:32px; background:#21262d; border:1px solid #30363d; border-radius:6px; color:#8b949e; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .menu-btn:hover { background:#30363d; color:#f0f6fc; }
+  .topbar-title { font-size:15px; font-weight:600; color:#f0f6fc; flex:1; }
+  .topbar-stats { display:flex; gap:14px; font-size:11px; color:#484f58; }
+  .topbar-stats strong { color:#c9d1d9; }
+
+  .content { flex:1; display:flex; overflow:hidden; }
+
+  /* LIST COLUMN — scrollable */
+  .list-col { width:440px; flex-shrink:0; display:flex; flex-direction:column; border-right:1px solid #21262d; overflow:hidden; }
+  .list-top { padding:12px 14px 10px; border-bottom:1px solid #21262d; flex-shrink:0; }
+  .search-bar { display:flex; gap:7px; margin-bottom:8px; }
+  .search-input { flex:1; padding:8px 11px; background:#0d1017; border:1px solid #30363d; border-radius:6px; color:#f0f6fc; font-size:12px; font-family:inherit; outline:none; }
+  .search-input:focus { border-color:#7c3aed; }
+  .filter-btn { padding:7px 11px; background:#21262d; border:1px solid #30363d; border-radius:6px; color:#c9d1d9; font-size:11px; cursor:pointer; white-space:nowrap; }
+  .filter-btn.active-filter { background:#312e81; border-color:#6366f1; color:#a78bfa; }
+  .filters-row { display:flex; gap:5px; flex-wrap:wrap; }
+  .filter-chip { padding:3px 9px; border-radius:20px; font-size:11px; background:#21262d; border:1px solid #30363d; color:#8b949e; cursor:pointer; }
+  .filter-chip.selected { background:#312e81; border-color:#6366f1; color:#a78bfa; }
+  .results-header { padding:7px 14px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #21262d; flex-shrink:0; font-size:11px; color:#8b949e; }
+  .results-count { font-weight:600; color:#c9d1d9; }
+  .sort-select { padding:3px 7px; background:#21262d; border:1px solid #30363d; border-radius:4px; color:#c9d1d9; font-size:10px; }
+
+  /* SCROLLABLE CARD LIST */
+  .list-scroll { flex:1; overflow-y:auto; padding:10px; }
+
+  .convo-card { background:#161b22; border:1px solid #21262d; border-radius:10px; padding:13px; margin-bottom:9px; cursor:pointer; transition:border-color .15s; }
+  .convo-card:hover { border-color:#30363d; }
+  .convo-card.selected { border-color:#7c3aed; }
+  .convo-card[style*="display:none"] { display:none !important; }
+
+  .convo-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:9px; }
+  .convo-user { display:flex; align-items:center; gap:7px; }
+  .convo-avatar { width:24px; height:24px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:700; color:white; }
+  .av-1 { background:#1c2d5e; color:#58a6ff; }
+  .av-2 { background:#2d1c5e; color:#a78bfa; }
+  .av-3 { background:#1c3d3d; color:#2dd4bf; }
+  .av-4 { background:#3d1c1c; color:#f85149; }
+  .av-5 { background:#1c3d1c; color:#3fb950; }
+  .av-6 { background:#3d2d1c; color:#fb923c; }
+  .convo-name { font-size:13px; font-weight:600; color:#f0f6fc; }
+  .convo-meta { display:flex; gap:7px; font-size:10px; color:#484f58; align-items:center; flex-wrap:wrap; }
+  .convo-meta .sep { color:#30363d; }
+
+  .live-badge { display:inline-flex; align-items:center; gap:4px; padding:2px 6px; border-radius:10px; font-size:9px; font-weight:700; background:#1c3d25; border:1px solid #3fb950; color:#3fb950; }
+  .live-dot { width:5px; height:5px; border-radius:50%; background:#3fb950; animation:pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  .convo-messages { margin-bottom:9px; }
+  .convo-msg { padding:7px 10px; border-radius:6px; margin-bottom:5px; font-size:12px; line-height:1.5; }
+  .msg-user { background:#0d1017; border:1px solid #21262d; border-left:3px solid #58a6ff; color:#c9d1d9; }
+  .msg-ai   { background:#0d1017; border:1px solid #21262d; border-left:3px solid #3fb950; color:#8b949e; }
+  .msg-label { font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; margin-bottom:2px; }
+  .ml-user { color:#58a6ff; } .ml-ai { color:#3fb950; }
+
+  .convo-footer { display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; }
+  .convo-tools { display:flex; gap:3px; flex-wrap:wrap; }
+  .tool-tag { padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600; background:#312e8133; color:#a78bfa; border:1px solid #312e81; }
+  .tool-tag.green { background:#1c3d2533; color:#3fb950; border-color:#3fb950; }
+  .tool-tag.blue  { background:#1c2d5e33; color:#58a6ff;  border-color:#58a6ff; }
+  .tool-tag.orange{ background:#3d2d1c33; color:#fb923c;  border-color:#fb923c; }
+  .convo-perf { font-size:10px; color:#484f58; }
+  .perf-fast { color:#3fb950; } .perf-slow { color:#f85149; } .perf-mid { color:#d29922; }
+
+  /* DETAIL PANEL */
+  .detail-col { flex:1; display:flex; flex-direction:column; overflow:hidden; min-width:0; }
+  .detail-placeholder { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#484f58; font-size:13px; gap:8px; }
+  .detail-placeholder div:first-child { font-size:36px; opacity:.3; }
+
+  .detail-header { padding:12px 16px; border-bottom:1px solid #21262d; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; background:#0d1017; }
+  .dh-left { display:flex; align-items:center; gap:9px; }
+  .dh-name { font-size:14px; font-weight:600; color:#f0f6fc; margin-bottom:2px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .dh-sub { font-size:11px; color:#484f58; }
+  .dh-actions { display:flex; gap:6px; flex-shrink:0; }
+  .dh-btn { padding:5px 10px; background:#21262d; border:1px solid #30363d; border-radius:5px; color:#8b949e; font-size:11px; cursor:pointer; white-space:nowrap; }
+  .dh-btn:hover { background:#30363d; color:#c9d1d9; }
+
+  .detail-stats { padding:12px 16px; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; border-bottom:1px solid #21262d; flex-shrink:0; }
+  .stat-box { background:#161b22; border:1px solid #21262d; border-radius:7px; padding:9px 10px; }
+  .stat-label { font-size:10px; color:#484f58; margin-bottom:2px; text-transform:uppercase; letter-spacing:.5px; }
+  .stat-val { font-size:16px; font-weight:700; color:#f0f6fc; }
+  .stat-val.green  { color:#3fb950; } .stat-val.blue   { color:#58a6ff; }
+  .stat-val.purple { color:#a78bfa; } .stat-val.yellow { color:#d29922; }
+
+  .detail-scroll { flex:1; overflow-y:auto; padding:14px 16px; }
+
+  .t-msg { padding:10px 13px; border-radius:8px; margin-bottom:7px; font-size:12px; line-height:1.6; }
+  .t-msg.user-msg { background:#0d1017; border:1px solid #21262d; border-left:3px solid #58a6ff; }
+  .t-msg.ai-msg   { background:#0d1017; border:1px solid #21262d; border-left:3px solid #3fb950; }
+  .t-head { display:flex; justify-content:space-between; margin-bottom:4px; flex-wrap:wrap; gap:4px; }
+  .t-who { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+  .t-who.u { color:#58a6ff; } .t-who.a { color:#3fb950; }
+  .t-ts { font-size:10px; color:#484f58; }
+  .t-text { color:#c9d1d9; }
+  .t-canvas { margin-top:6px; padding:5px 9px; background:#312e8122; border:1px solid #312e8155; border-radius:5px; font-size:10px; color:#a78bfa; }
+  .t-music  { margin-top:6px; padding:5px 9px; background:#1c3d2522; border:1px solid #3fb95055; border-radius:5px; font-size:10px; color:#3fb950; }
+  .t-mesh   { margin-top:6px; padding:5px 9px; background:#1c2d5e22; border:1px solid #58a6ff55; border-radius:5px; font-size:10px; color:#58a6ff; }
+  .t-file   { margin-top:6px; padding:5px 9px; background:#3d2d1c22; border:1px solid #fb923c55; border-radius:5px; font-size:10px; color:#fb923c; }
+
+  .day-sep { text-align:center; font-size:10px; color:#484f58; margin:12px 0; position:relative; }
+  .day-sep::before { content:''; position:absolute; top:50%; left:0; right:0; height:1px; background:#21262d; }
+  .day-sep span { position:relative; background:#0f1117; padding:0 10px; }
+
+  .back-btn { display:none; padding:5px 10px; background:#21262d; border:1px solid #30363d; border-radius:5px; color:#8b949e; font-size:11px; cursor:pointer; }
+  .back-btn:hover { color:#f0f6fc; }
+
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:#21262d; border-radius:3px; }
+
+  /* RESPONSIVE */
+  @media (max-width:900px) {
+    .list-col { width:100%; border-right:none; }
+    .topbar-stats { display:none; }
+    .detail-col { position:fixed; inset:0; background:#0f1117; z-index:30; transform:translateX(100%); transition:transform .22s ease; }
+    .detail-col.mobile-open { transform:translateX(0); }
+    .back-btn { display:inline-flex; }
+    .detail-stats { grid-template-columns:repeat(2,1fr); }
+  }
+  @media (max-width:600px) {
+    .search-bar { flex-wrap:wrap; }
+    .convo-perf { display:none; }
+    .dh-btn:not(.back-btn):nth-child(2) { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sb-overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<div class="sidebar" id="sidebar">
+  <div class="sb-head">
+    <div class="sb-brand">JamBot Admin</div>
+    <button class="sb-close" onclick="closeSidebar()">✕</button>
+  </div>
+  <div class="sb-list">
+    <div class="sb-item" onclick="closeSidebar()">📊 Overview</div>
+    <div class="sb-item" onclick="closeSidebar()">👥 Clients</div>
+    <div class="sb-item active">💬 Conversations</div>
+    <div class="sb-item" onclick="closeSidebar()">🖼 Canvas</div>
+    <div class="sb-item" onclick="closeSidebar()">🎵 Music</div>
+    <div class="sb-item" onclick="closeSidebar()">🖥 Sessions</div>
+    <div class="sb-div"></div>
+    <div class="sb-item" onclick="closeSidebar()">⚙️ System</div>
+    <div class="sb-item" onclick="closeSidebar()">🔔 Alerts</div>
+    <div class="sb-item" onclick="closeSidebar()">💰 Costs</div>
+    <div class="sb-div"></div>
+    <div class="sb-section">Filter by Client</div>
+    <div class="sb-client" onclick="setClient('all')"><span class="dot d-g"></span> All Clients</div>
+    <div class="sb-client" onclick="setClient('test-dev')"><span class="dot d-g"></span> test-dev</div>
+    <div class="sb-client" onclick="setClient('josh')"><span class="dot d-g"></span> josh</div>
+    <div class="sb-client" onclick="setClient('src')"><span class="dot d-g"></span> src</div>
+    <div class="sb-client" onclick="setClient('foambot')"><span class="dot d-g"></span> foambot</div>
+    <div class="sb-client" onclick="setClient('bhb')"><span class="dot d-g"></span> bhb</div>
+    <div class="sb-client" onclick="setClient('danielle')"><span class="dot d-g"></span> danielle</div>
+    <div class="sb-client" onclick="setClient('bun')"><span class="dot d-g"></span> bun</div>
+    <div class="sb-client" onclick="setClient('nick')"><span class="dot d-r"></span> nick</div>
+    <div class="sb-client" onclick="setClient('azrim')"><span class="dot d-y"></span> azrim</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <button class="menu-btn" onclick="openSidebar()" title="Menu">☰</button>
+    <div class="topbar-title">Conversations</div>
+    <div class="topbar-stats">
+      <span><strong id="clientLabel">All Clients</strong></span>
+      <span id="countStat"><strong>12</strong> shown</span>
+      <span>Sorted: newest first</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- List -->
+    <div class="list-col">
+      <div class="list-top">
+        <div class="search-bar">
+          <input class="search-input" type="text" id="searchInput" placeholder="Search conversations..." oninput="applyFilters()">
+          <div class="filter-btn" id="todayBtn" onclick="toggleToday()">Today</div>
+        </div>
+        <div class="filters-row" id="chipRow">
+          <div class="filter-chip selected" data-client="all" onclick="chipClick(this)">All Clients</div>
+          <div class="filter-chip" data-client="test-dev" onclick="chipClick(this)">test-dev</div>
+          <div class="filter-chip" data-client="josh" onclick="chipClick(this)">josh</div>
+          <div class="filter-chip" data-client="src" onclick="chipClick(this)">src</div>
+          <div class="filter-chip" data-client="foambot" onclick="chipClick(this)">foambot</div>
+          <div class="filter-chip" data-client="bhb" onclick="chipClick(this)">bhb</div>
+          <div class="filter-chip" data-client="danielle" onclick="chipClick(this)">danielle</div>
+        </div>
+      </div>
+      <div class="results-header">
+        <span>Showing <span class="results-count" id="resultCount">12</span> conversations</span>
+        <select class="sort-select" onchange="applyFilters()">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+      </div>
+
+      <div class="list-scroll" id="listScroll">
+
+        <!-- Each card has data-client, data-date, data-ts for filtering -->
+
+        <div class="convo-card" data-client="test-dev" data-date="2026-06-06" data-ts="20:35" onclick="showDetail(this,'td-live')">
+          <div class="convo-header">
+            <div class="convo-user"><div class="convo-avatar av-1">TD</div><span class="convo-name">test-dev</span></div>
+            <div class="convo-meta"><div class="live-badge"><div class="live-dot"></div>LIVE</div><span class="sep">|</span><span>Jun 6 · 20:35</span></div>
+          </div>
+          <div class="convo-messages">
+            <div class="convo-msg msg-user"><div class="msg-label ml-user">Mike</div>open dashboard-mockup-conversations</div>
+            <div class="convo-msg msg-ai"><div class="msg-label ml-ai">Agent</div>Here's the conversations dashboard. [CANVAS:dashboard-mockup-conversations]</div>
+          </div>
+          <div class="convo-footer">
+            <div class="convo-tools"><span class="tool-tag">canvas</span></div>
+            <div class="convo-perf">Duration: <span class="perf-fast">1.8s</span> · 5/8 words</div>
+          </div>
+        </div>
+
+        <div class="convo-card" data-client="test-dev" data-date="2026-06-06" data-ts="02:47" onclick="showDetail(this,'td-ptt')">
+          <div class="convo-header">
+            <div class="convo-user"><div class="convo-avatar av-1">TD</div><span class="convo-name">test-dev</span></div>
+            <div class="convo-meta"><span>Jun 6 · 02:47</span></div>
+          </div>
+          <div class="convo-messages">
+            <div class="convo-msg msg-user"><div class="msg-label ml-user">Mike</div>Testing out the PTT feature. Hopefully you could still hear me now.</div>
+            <div class="convo-msg msg-ai"><div class="msg-label ml-ai">Agent</div>PTT is live and working — your audio came through clean. Yeah, I can hear you loud and clear.</div>
+          </div>
+          <div class="convo-footer">
+            <div class="convo-tools"><span class="tool-tag blue">voice</span></div>
+            <div class="convo-perf">Duration: <span class="perf-fast">2.1s</span> · 12/22 words</div>
+          </div>
+        </div>
+
+        <div class="convo-card" data-client="josh" data-date="2026-06-06" data-ts="18:13" onclick="showDetail(this,'josh-hi')">
+          <div class="convo-header">
+            <div class="convo-user"><div class="convo-avatar av-2">J</div><span class="convo-name">josh</span></div>
+            <div class="convo-meta"><span>Jun 6 · 18:13</span></div>
+          </div>
+          <div class="convo-messages">
+            <div class="convo-msg msg-user"><div class="msg-label ml-user">User</div>hi</div>
+            <div class="convo-msg msg-ai"><div class="msg-label ml-ai">Agent</div>Your desktop is up. [CANVAS:desktop]</div>
+          </div>
+          <div class="convo-footer">
+            <div class="convo-tools"><span class="tool-tag">canvas</span></div>
+            <div class="convo-perf">Duration: <span class="perf-fast">1.2s</span> · 1/7 words</div>
+          </div>
+        </div>
+
+        <div class="convo-card" data-client="josh" data-date="2026-06-06" data-ts="17:15" onclick="showDetail(this,'josh-email')">
+          <div class="convo-header">
+            <div class="convo-user"><div class="convo-avatar av-2">J</div><span class="convo-name">josh</span></div>
+            <div class="convo-meta"><span>Jun 6 · 17:15</span></div>
+          </div>
+          <div class="convo-messages">
+            <div class="convo-msg msg-user"><div class="msg-label ml-user">Josh</div>open the main email tasks list</div>
+            <div class="convo-msg msg-ai"><div class="msg-label ml-ai">Agent</div>Here's your email tasks page. [CANVAS:email-tasks]</div>
+          </div>
+          <div class="convo-footer">
+            <div class="convo-tools"><span class="tool-tag">canvas</span></div>
+            <div class="convo-perf">Duration: <span class="perf-fast">1.6s</span> · 7/9 words</div>
+          </div>
+        </div>
+
+        <div class="convo-card" data-client="josh" data-date="2026-06-05" data-ts="15:34" onclick="showDetail(this,'josh-cheer')">
+          <div class="convo-header">
+            <div class="convo-user"><div class="convo-avatar av-2">J</div><span class="convo-name">josh</span></div>
+            <div class="convo-meta"><span>Jun 5 · 15:34</span></div>
+          </div>
+          <div class="convo-messages">
+            <div class="convo-msg msg-user"><div class="msg-label ml-user">Josh</div>what cheerleading domains do we have</div>
+            <div class="convo-msg msg-ai"><div class="msg-label ml-ai">Agent</div>Here's what we've got — two cheerleading domains: cheerinsurance.com and cheerleadinginsurance.net. Both registered and pointing to your workspace.</div>
+          </div>
+          <div class="convo-footer">
+            <div class="convo-tools"><span class="tool-tag blue">domains</span></div>
+            <div class="convo-perf">Duration: <span class="perf-fast">2.4s</span> · 6/38 words</div>
+          </div>
+        </div>
+
+        <div class="convo-card" data-client="josh" data-date="2026-06-04" data-ts="00:01" onclick="showDetail(this,'josh-website')">
+          <div class="convo-header">
+            <div class="convo-user"><div class="convo-avatar av-2">J</div><span class="convo-name">josh</span></div>
+            <div class="convo-meta"><span>Jun 4 · 00:01</span></div>
+          </div>
+          <div class="convo-messages">
+            <div class="convo-msg msg-user"><div class="msg-label ml-user">Josh</div>create a website for seguromexicano.com a website for mexican travel insurance</div>
+            <div class="convo-msg msg-ai"><div class="msg-label ml-ai">Agent</div>Building seguromexicano.com now — creating the Language section components, hero, pricing table, and FAQ. 7 tool calls running.</div>
+          </div>
+          <div class="convo-footer">
+            <div class="convo-tools"><span class="tool-tag">canvas</span><span class="tool-tag orange">webdev</span></div>
+            <div class="convo-perf">Duration: <span class="perf-mid">34.2s</span> · 14/68 words</div>
+          </div>
+        </div>
+
+        <div class="convo-card" data-client="src" data-date="2026-06-04" data-ts="20:24" onclick="showDetail(this,'src-voice')">
+          <div class="convo-header">
+            <div class="convo-user"><div class="convo-avatar av-5">SR</div><span class="convo-name">src</span></div>
+            <div class="convo-meta"><span>Jun 4 · 20:24</span></div>
+          </div>
+          <div class="convo-messages">
+            <div class="convo-msg msg-user"><div class="msg-label ml-user">User</div>Give me a viking voice. Audio clip, have it say "what's in your attic"</div>
+            <div class="convo-msg msg-ai"><div class="msg-label ml-ai">Agent</div>Done — here's your Viking voice clip. Deep, dramatic Troy voice asking "what's in your attic."</div>
+          </div>
+          <div class="convo-footer">
+            <div class="convo-tools"><span class="tool-tag green">resemble</span><span class="tool-tag green">audio</span></div>
+            <div class="convo-perf">Duration: <span class="perf-mid">9.1s</span> · 16/22 words</div>
+          </div>
+        </div>
+
+        <div class="convo-card" data-client="src" data-date="2026-06-04" data-ts="18:27" onclick="showDetail(this,'src-kpi')">
+          <div class="convo-header">
+            <div class="convo-user"><div class="convo-avatar av-5">SR</div><span class="convo-name">src</span></div>
+            <div class="convo-meta"><span>Jun 4 · 18:27</span></div>
+          </div>
+          <div class="convo-messages">
+            <div class="convo-msg msg-user"><div class="msg-label ml-user">User</div>wheres the mobile kpi dashboard? there are a million of these on the desktop but i need the mobile one</div>
+            <div class="convo-msg msg-ai"><div class="msg-label ml-ai">Agent</div>I see 9 KPI canvas pages but none are specifically labeled as "mobile." Checking for one built with mobile-first layout now...</div>
+          </div>
+          <div class="convo-footer">
+            <div class="convo-tools"><span class="tool-tag">canvas</span></div>
+            <div class="convo-perf">Duration: <span class="perf-mid">4.8s</span> · 19/32 words</div>
+          </div>
+        </div>
+
+        <div class="convo-card" data-client="bhb" data-date="2026-06-06" data-ts="07:49" onclick="showDetail(this,'bhb-games')">
+          <div class="convo-header">
+            <div class="convo-user"><div class="convo-avatar av-6">BHB</div><span class="convo-name">bhb</span></div>
+            <div class="convo-meta"><span>Jun 6 · 07:49</span></div>
+          </div>
+          <div class="convo-messages">
+            <div class="convo-msg msg-user"><div class="msg-label ml-user">User</div>we need some cool game ideas to build</div>
+            <div class="convo-msg msg-ai"><div class="msg-label ml-ai">Agent</div>[MOOD:happy] Oh dude ok ok ok hear me out — what about a game where you're like a giant foam cannon and you have to cover everything before time runs out...</div>
+          </div>
+          <div class="convo-footer">
+            <div class="convo-tools"><span class="tool-tag green">game-dev</span></div>
+            <div class="convo-perf">Duration: <span class="perf-fast">2.8s</span> · 8/44 words</div>
+          </div>
+        </div>
+
+        <div class="convo-card" data-client="bhb" data-date="2026-06-06" data-ts="07:56" onclick="showDetail(this,'bhb-chars')">
+          <div class="convo-header">
+            <div class="convo-user"><div class="convo-avatar av-6">BHB</div><span class="convo-name">bhb</span></div>
+            <div class="convo-meta"><span>Jun 6 · 07:56</span></div>
+          </div>
+          <div class="convo-messages">
+            <div class="convo-msg msg-user"><div class="msg-label ml-user">User</div>the bhb characters start from the chest up so you can put them at the bottom of the screen</div>
+            <div class="convo-msg msg-ai"><div class="msg-label ml-ai">Agent</div>Good — steered it. The characters will now render from chest up, sitting at the bottom of the canvas. Updated the layout engine.</div>
+          </div>
+          <div class="convo-footer">
+            <div class="convo-tools"><span class="tool-tag">canvas</span><span class="tool-tag green">game-dev</span></div>
+            <div class="convo-perf">Duration: <span class="perf-fast">3.1s</span> · 18/28 words</div>
+          </div>
+        </div>
+
+        <div class="convo-card" data-client="foambot" data-date="2026-06-05" data-ts="19:26" onclick="showDetail(this,'fb-canvas')">
+          <div class="convo-header">
+            <div class="convo-user"><div class="convo-avatar av-3">FB</div><span class="convo-name">foambot</span></div>
+            <div class="convo-meta"><span>Jun 5 · 19:26</span></div>
+          </div>
+          <div class="convo-messages">
+            <div class="convo-msg msg-user"><div class="msg-label ml-user">Mike</div>when you create canvases for me from these voice prompts do you look at and use the ui ux pro max skill?</div>
+            <div class="convo-msg msg-ai"><div class="msg-label ml-ai">Agent</div>No, I don't. The UI UX Pro Max skill is a design mockup tool — it's for building visual mockups, not for canvas page generation from voice prompts.</div>
+          </div>
+          <div class="convo-footer">
+            <div class="convo-tools"><span class="tool-tag blue">skills</span></div>
+            <div class="convo-perf">Duration: <span class="perf-fast">3.4s</span> · 22/38 words</div>
+          </div>
+        </div>
+
+        <div class="convo-card" data-client="foambot" data-date="2026-05-30" data-ts="20:37" onclick="showDetail(this,'fb-gun')">
+          <div class="convo-header">
+            <div class="convo-user"><div class="convo-avatar av-3">FB</div><span class="convo-name">foambot</span></div>
+            <div class="convo-meta"><span>May 30 · 20:37</span></div>
+          </div>
+          <div class="convo-messages">
+            <div class="convo-msg msg-user"><div class="msg-label ml-user">Mike</div>if my Fusion AP gun is clicking when I pull the trigger what do you think the problem is</div>
+            <div class="convo-msg msg-ai"><div class="msg-label ml-ai">Agent</div>A clicking sound on a Fusion AP when you pull the trigger is almost always one of three things: a valve spring issue, air leak at the seal, or a trigger switch contact problem.</div>
+          </div>
+          <div class="convo-footer">
+            <div class="convo-tools"></div>
+            <div class="convo-perf">Duration: <span class="perf-fast">2.9s</span> · 18/34 words</div>
+          </div>
+        </div>
+
+      </div><!-- list-scroll -->
+    </div><!-- list-col -->
+
+    <!-- Detail panel -->
+    <div class="detail-col" id="detailCol">
+      <div class="detail-placeholder">
+        <div>💬</div>
+        <div>Select a conversation to view the full transcript</div>
+      </div>
+    </div>
+
+  </div><!-- content -->
+</div><!-- main -->
+
+<script>
+let activeClient = 'all';
+let todayOnly = false;
+
+const DETAILS = {
+  'td-live': {
+    init:'TD', av:'av-1', name:'test-dev', live:true,
+    sub:'Jun 6, 2026 · 20:35 · Session: main · 7 turns today',
+    stats:[['Turns Today','7','blue'],['Avg Response','2.1s','green'],['Canvas Pages','3','purple'],['Total Words','284','yellow']],
+    html:`<div class="day-sep"><span>Jun 6, 2026</span></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">Mike (test-dev)</div><div class="t-ts">02:46:56</div></div><div class="t-text">So everything's fine now?</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent</div><div class="t-ts">02:46:59 · 3.1s</div></div><div class="t-text">Looks like it. Music's playing, canvas is closed, system's responsive. What are we working on?</div></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">Mike (test-dev)</div><div class="t-ts">02:47:23</div></div><div class="t-text">Testing out the PTT feature.</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent</div><div class="t-ts">02:47:25 · 2.1s</div></div><div class="t-text">PTT is live and working — your audio came through clean. Fire away.</div></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">Mike (test-dev)</div><div class="t-ts">02:47:54</div></div><div class="t-text">Hopefully, you could still hear me now.</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent</div><div class="t-ts">02:47:56 · 1.9s</div></div><div class="t-text">Yeah, I can hear you loud and clear. What's up?</div></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">Mike (test-dev)</div><div class="t-ts">01:35:57</div></div><div class="t-text">make this page public</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent</div><div class="t-ts">01:36:00 · 2.3s</div></div><div class="t-text">Making the recursive self improvement page public now.</div><div class="t-canvas">📄 CANVAS: recursive-self-improvement — visibility set to public</div></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">Mike (test-dev)</div><div class="t-ts">20:35:57</div></div><div class="t-text">open dashboard-mockup-conversations</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent</div><div class="t-ts">20:35:59 · <span class="live-badge" style="font-size:8px;display:inline-flex;"><span class="live-dot"></span>Just now</span></div></div><div class="t-text">Here's the conversations dashboard.</div><div class="t-canvas">📄 CANVAS: dashboard-mockup-conversations — opened</div></div>`
+  },
+  'td-ptt': {
+    init:'TD', av:'av-1', name:'test-dev', live:false,
+    sub:'Jun 6, 2026 · 02:47 · Session: main',
+    stats:[['Turns','3','blue'],['Avg Response','2.0s','green'],['Canvas','0','purple'],['Words','68','yellow']],
+    html:`<div class="day-sep"><span>Jun 6, 2026 · 02:47</span></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">Mike (test-dev)</div><div class="t-ts">02:47:23</div></div><div class="t-text">Testing out the PTT feature.</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent</div><div class="t-ts">02:47:25 · 2.1s</div></div><div class="t-text">PTT is live and working — your audio came through clean. Whatever you're testing, fire away.</div></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">Mike (test-dev)</div><div class="t-ts">02:47:54</div></div><div class="t-text">Hopefully, you could still hear me now.</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent</div><div class="t-ts">02:47:56 · 1.9s</div></div><div class="t-text">Yeah, I can hear you loud and clear. What's up?</div></div>`
+  },
+  'josh-hi': {
+    init:'J', av:'av-2', name:'josh', live:false,
+    sub:'Jun 6, 2026 · 18:13 · Session: main',
+    stats:[['Turns','2','blue'],['Avg Response','1.5s','green'],['Canvas','1','purple'],['Words','14','yellow']],
+    html:`<div class="day-sep"><span>Jun 6, 2026 · 18:13</span></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">User (josh)</div><div class="t-ts">18:13:10</div></div><div class="t-text">hi</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent (JoshAI)</div><div class="t-ts">18:13:12 · 1.2s</div></div><div class="t-text">Your desktop is up.</div><div class="t-canvas">📄 CANVAS: desktop — opened</div></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">User (josh)</div><div class="t-ts">18:13:38</div></div><div class="t-text">who am i</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent (JoshAI)</div><div class="t-ts">18:13:40 · 1.8s</div></div><div class="t-text">You're logged in as Danielle on Josh's tenant. What can I help you with?</div></div>`
+  },
+  'josh-email': {
+    init:'J', av:'av-2', name:'josh', live:false,
+    sub:'Jun 6, 2026 · 17:15 · Session: main',
+    stats:[['Turns','3','blue'],['Avg Response','3.2s','green'],['Canvas','1','purple'],['Words','62','yellow']],
+    html:`<div class="day-sep"><span>Jun 6, 2026 · 17:15</span></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">Josh</div><div class="t-ts">17:15:32</div></div><div class="t-text">open the main email tasks list</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent</div><div class="t-ts">17:15:34 · 1.6s</div></div><div class="t-text">Here's your email tasks page.</div><div class="t-canvas">📄 CANVAS: email-tasks — opened</div></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">Josh</div><div class="t-ts">17:24:26</div></div><div class="t-text">where is the full list there are over 150 tasks this is only 15</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent</div><div class="t-ts">17:24:30 · 3.8s</div></div><div class="t-text">Found it — the page has a hardcoded const tasks = [...] array with only 15 entries. The full list is in the backend; the canvas page needs to be updated to fetch from the API endpoint. Fixing that now.</div><div class="t-canvas">📄 CANVAS: email-tasks — patching to load from /api/tasks endpoint</div></div>`
+  },
+  'josh-cheer': {
+    init:'J', av:'av-2', name:'josh', live:false,
+    sub:'Jun 5, 2026 · 15:34 · Session: main',
+    stats:[['Turns','2','blue'],['Avg Response','2.4s','green'],['Domains','2','purple'],['Words','44','yellow']],
+    html:`<div class="day-sep"><span>Jun 5, 2026 · 15:34</span></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">Josh</div><div class="t-ts">15:34:50</div></div><div class="t-text">what cheerleading domains do we have</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent</div><div class="t-ts">15:34:53 · 2.4s</div></div><div class="t-text">Here's what we've got — two cheerleading domains: cheerinsurance.com and cheerleadinginsurance.net. Both are registered and pointing to your workspace. Neither has a site built yet — want me to set one up?</div></div>`
+  },
+  'josh-website': {
+    init:'J', av:'av-2', name:'josh', live:false,
+    sub:'Jun 4, 2026 · 00:01 · Session: main',
+    stats:[['Turns','2','blue'],['Avg Response','34.2s','yellow'],['Canvas','1','purple'],['Words','82','yellow']],
+    html:`<div class="day-sep"><span>Jun 4, 2026 · 00:01</span></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">Josh</div><div class="t-ts">00:01:42</div></div><div class="t-text">create a website for seguromexicano.com a website for mexican travel insurance</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent</div><div class="t-ts">00:02:16 · 34.2s</div></div><div class="t-text">Building seguromexicano.com — created the hero section, Language selector component, pricing table (3 tiers), FAQ accordion, and footer with contact. 7 tool calls completed. Site is live in your webdev container.</div><div class="t-canvas">📄 CANVAS: seguromexicano-website — full site, 7 sections</div></div>`
+  },
+  'src-voice': {
+    init:'SR', av:'av-5', name:'src', live:false,
+    sub:'Jun 4, 2026 · 20:24 · Session: main',
+    stats:[['Turns','3','blue'],['Avg Response','9.1s','yellow'],['Audio Clips','1','purple'],['Words','58','yellow']],
+    html:`<div class="day-sep"><span>Jun 4, 2026 · 20:24</span></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">User (src)</div><div class="t-ts">20:24:00</div></div><div class="t-text">Give me a viking voice. Audio clip, have it say "what's in your attic"</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent</div><div class="t-ts">20:24:09 · 9.1s</div></div><div class="t-text">Done — here's your Viking voice clip. Deep, dramatic Troy voice asking "what's in your attic."</div><div class="t-music">🎙 AUDIO: viking-voice-attic.mp3 — generated via Resemble AI</div></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">User (src)</div><div class="t-ts">20:29:53</div></div><div class="t-text">Do you have the how do you clip</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent</div><div class="t-ts">20:29:56 · 2.1s</div></div><div class="t-text">Nope, I don't have that one saved. But I can make it right now — want me to generate a Viking voice saying "how do you"?</div></div>`
+  },
+  'src-kpi': {
+    init:'SR', av:'av-5', name:'src', live:false,
+    sub:'Jun 4, 2026 · 18:27 · Session: main',
+    stats:[['Turns','2','blue'],['Avg Response','4.8s','green'],['Canvas','9+','purple'],['Words','51','yellow']],
+    html:`<div class="day-sep"><span>Jun 4, 2026 · 18:27</span></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">User (src)</div><div class="t-ts">18:27:11</div></div><div class="t-text">wheres the mobile kpi dashboard? there are a million of these on the desktop but i need the mobile one</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent</div><div class="t-ts">18:27:16 · 4.8s</div></div><div class="t-text">I see 9 KPI canvas pages but none are specifically labeled as "mobile." I can scan them for the one built with mobile-first breakpoints, or build you a fresh mobile KPI dashboard — which do you want?</div></div>`
+  },
+  'bhb-games': {
+    init:'BHB', av:'av-6', name:'bhb', live:false,
+    sub:'Jun 6, 2026 · 07:49 · Session: main',
+    stats:[['Turns','3','blue'],['Avg Response','2.8s','green'],['Ideas','4','purple'],['Words','88','yellow']],
+    html:`<div class="day-sep"><span>Jun 6, 2026 · 07:49</span></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">User (bhb)</div><div class="t-ts">07:49:49</div></div><div class="t-text">we need some cool game ideas to build</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent (BHB)</div><div class="t-ts">07:49:52 · 2.8s</div></div><div class="t-text">[MOOD:happy] Oh dude ok ok ok hear me out — what about a game where you're like a giant foam cannon and you have to cover everything before time runs out? Or a BigHead character builder where you stack abilities? Or a BHB crew battle royale — each character has foam-based powers?</div></div>`
+  },
+  'bhb-chars': {
+    init:'BHB', av:'av-6', name:'bhb', live:false,
+    sub:'Jun 6, 2026 · 07:56 · Session: main',
+    stats:[['Turns','2','blue'],['Avg Response','3.1s','green'],['Canvas','1','purple'],['Words','46','yellow']],
+    html:`<div class="day-sep"><span>Jun 6, 2026 · 07:56</span></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">User (bhb)</div><div class="t-ts">07:56:05</div></div><div class="t-text">the bhb characters start from the chest up so you can put them at the bottom of the screen</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent (BHB)</div><div class="t-ts">07:56:08 · 3.1s</div></div><div class="t-text">Good — steered it. The characters will now render from chest up, sitting at the bottom of the canvas. Updated the BigHead layout engine — characters anchor to bottom edge, torso visible, head + expression at full scale.</div><div class="t-canvas">📄 CANVAS: bhb-game — character layout engine updated</div></div>`
+  },
+  'fb-canvas': {
+    init:'FB', av:'av-3', name:'foambot', live:false,
+    sub:'Jun 5, 2026 · 19:26 · Session: main',
+    stats:[['Turns','3','blue'],['Avg Response','3.4s','green'],['Skills','1','purple'],['Words','74','yellow']],
+    html:`<div class="day-sep"><span>Jun 5, 2026 · 19:26</span></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">Mike (foambot)</div><div class="t-ts">19:26:22</div></div><div class="t-text">when you create canvases for me from these voice prompts do you look at and use the ui ux pro max skill?</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent (Foambot)</div><div class="t-ts">19:26:26 · 3.4s</div></div><div class="t-text">No, I don't. The UI UX Pro Max skill is a design mockup tool — it's for building visual mockups, not canvas page generation from voice prompts. Those two flows are separate. Want me to use it when you ask for a canvas?</div></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">Mike (foambot)</div><div class="t-ts">19:29:20</div></div><div class="t-text">whenever I tell you to look at that skill and use it to build me a web page or something like that, you need to actually use it</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent (Foambot)</div><div class="t-ts">19:29:25 · 5.1s</div></div><div class="t-text">Got it. Now I've got the full picture. From now on whenever you say "build me a page" or "make a canvas," I'll pull the UI UX Pro Max skill first and use it to drive the design. Here's what that flow looks like...</div></div>`
+  },
+  'fb-gun': {
+    init:'FB', av:'av-3', name:'foambot', live:false,
+    sub:'May 30, 2026 · 20:37 · Session: main',
+    stats:[['Turns','2','blue'],['Avg Response','2.9s','green'],['Canvas','0','purple'],['Words','52','yellow']],
+    html:`<div class="day-sep"><span>May 30, 2026 · 20:37</span></div>
+      <div class="t-msg user-msg"><div class="t-head"><div class="t-who u">Mike (foambot)</div><div class="t-ts">20:37:41</div></div><div class="t-text">if my Fusion AP gun is clicking when I pull the trigger what do you think the problem is</div></div>
+      <div class="t-msg ai-msg"><div class="t-head"><div class="t-who a">Agent (Foambot)</div><div class="t-ts">20:37:44 · 2.9s</div></div><div class="t-text">A clicking sound on a Fusion AP when you pull the trigger is almost always one of three things: a valve spring issue (spring fatigued and not seating properly), an air leak at the seat seal, or a trigger switch contact problem. Most likely the valve spring — they wear out after heavy use. Want a step-by-step to check each one?</div></div>`
+  }
+};
+
+function openSidebar()  { document.getElementById('sidebar').classList.add('open'); document.getElementById('overlay').classList.add('open'); }
+function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); }
+
+function setClient(c) {
+  activeClient = c;
+  closeSidebar();
+  // sync chips
+  document.querySelectorAll('.filter-chip').forEach(ch => {
+    ch.classList.toggle('selected', ch.dataset.client === c || (c==='all' && ch.dataset.client==='all'));
+  });
+  document.getElementById('clientLabel').textContent = c === 'all' ? 'All Clients' : c;
+  applyFilters();
+}
+
+function chipClick(el) {
+  setClient(el.dataset.client);
+}
+
+function toggleToday() {
+  todayOnly = !todayOnly;
+  document.getElementById('todayBtn').classList.toggle('active-filter', todayOnly);
+  applyFilters();
+}
+
+function applyFilters() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const cards = document.querySelectorAll('.convo-card');
+  let visible = 0;
+  const today = '2026-06-06'; // would be dynamic in live version
+
+  cards.forEach(card => {
+    const client = card.dataset.client;
+    const date   = card.dataset.date;
+    const text   = card.textContent.toLowerCase();
+
+    const clientOk = activeClient === 'all' || client === activeClient;
+    const dateOk   = !todayOnly || date === today;
+    const searchOk = !q || text.includes(q);
+
+    const show = clientOk && dateOk && searchOk;
+    card.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+
+  document.getElementById('resultCount').textContent = visible;
+  document.getElementById('countStat').innerHTML = `<strong>${visible}</strong> shown`;
+}
+
+function showDetail(cardEl, key) {
+  document.querySelectorAll('.convo-card').forEach(c => c.classList.remove('selected'));
+  cardEl.classList.add('selected');
+  const d = DETAILS[key];
+  if (!d) return;
+
+  const isMobile = window.innerWidth <= 900;
+  const liveHtml = d.live ? `<span class="live-badge"><span class="live-dot"></span>LIVE</span>` : '';
+  const statsHtml = d.stats.map(([l,v,c]) =>
+    `<div class="stat-box"><div class="stat-label">${l}</div><div class="stat-val ${c}">${v}</div></div>`).join('');
+
+  document.getElementById('detailCol').innerHTML = `
+    <div class="detail-header">
+      <div class="dh-left">
+        <div class="convo-avatar ${d.av}" style="width:30px;height:30px;font-size:11px;">${d.init}</div>
+        <div>
+          <div class="dh-name">${d.name} ${liveHtml}</div>
+          <div class="dh-sub">${d.sub}</div>
+        </div>
+      </div>
+      <div class="dh-actions">
+        ${isMobile ? `<button class="dh-btn back-btn" onclick="closeDetail()">← Back</button>` : ''}
+        <div class="dh-btn">Open OVU →</div>
+        <div class="dh-btn">Export</div>
+      </div>
+    </div>
+    <div class="detail-stats">${statsHtml}</div>
+    <div class="detail-scroll">${d.html}</div>
+  `;
+
+  if (isMobile) document.getElementById('detailCol').classList.add('mobile-open');
+  document.querySelector('.detail-scroll').scrollTop = 9999;
+}
+
+function closeDetail() {
+  document.getElementById('detailCol').classList.remove('mobile-open');
+  document.querySelectorAll('.convo-card').forEach(c => c.classList.remove('selected'));
+}
+</script>
+</body>
+</html>

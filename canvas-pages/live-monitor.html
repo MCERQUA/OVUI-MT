@@ -877,7 +877,8 @@ async function refreshClientDetail(clientName) {
     var logEl = document.querySelector('.detail-event-log');
     if (logEl) {
       var wasAtTop = logEl.scrollTop < 50;
-      var prevCount = logEl.querySelectorAll('.detail-event-row').length;
+      var prevScrollTop = logEl.scrollTop;
+      var prevScrollHeight = logEl.scrollHeight;
       var reversedEvents = events.slice().reverse();
       var lhtml = '';
       reversedEvents.forEach(function(evt) {
@@ -892,9 +893,13 @@ async function refreshClientDetail(clientName) {
       // Update event count in section title
       var titleEl = logEl.parentElement.querySelector('.detail-section-title');
       if (titleEl) titleEl.textContent = 'Event Log (' + events.length + ' events) — newest first, auto-refreshing';
-      // Auto-scroll to top if user was at top or new events arrived
-      if (wasAtTop || events.length > prevCount) {
+      // Only auto-scroll to top if user was already at top (watching live)
+      // If user scrolled down to read history, preserve their reading position
+      if (wasAtTop) {
         logEl.scrollTop = 0;
+      } else {
+        var heightDiff = logEl.scrollHeight - prevScrollHeight;
+        logEl.scrollTop = prevScrollTop + Math.max(0, heightDiff);
       }
     }
   } catch (err) {

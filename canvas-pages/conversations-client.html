@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conversations — Zai</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0f1117;
+    color: #c9d1d9;
+    font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* History sidebar */
+  .history-sidebar {
+    width: 260px;
+    background: #0d1017;
+    border-right: 1px solid #21262d;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .hs-header {
+    padding: 14px 14px 10px;
+    border-bottom: 1px solid #21262d;
+    flex-shrink: 0;
+  }
+  .hs-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .hs-avatar {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    background: linear-gradient(135deg,#312e81,#7c3aed);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: white;
+  }
+  .hs-agentname { font-size: 13px; font-weight: 700; color: #f0f6fc; }
+  .hs-sub { font-size: 10px; color: #484f58; }
+
+  .hs-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 6px;
+  }
+  .hs-search input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: #c9d1d9;
+    font-size: 12px;
+    font-family: inherit;
+  }
+  .hs-search input::placeholder { color: #484f58; }
+  .search-icon { color: #484f58; font-size: 13px; }
+
+  .hs-list { flex: 1; overflow-y: auto; padding: 6px 0; }
+
+  .day-group { margin-bottom: 4px; }
+  .day-label {
+    padding: 8px 14px 4px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: #484f58;
+    font-weight: 600;
+  }
+  .hist-item {
+    padding: 8px 14px;
+    cursor: pointer;
+    border-radius: 0;
+    transition: background 0.1s;
+    position: relative;
+  }
+  .hist-item:hover { background: #161b22; }
+  .hist-item.active { background: #1c2128; }
+  .hist-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: #7c3aed;
+    border-radius: 0 2px 2px 0;
+  }
+  .hi-title { font-size: 12px; color: #c9d1d9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+  .hist-item.active .hi-title { color: #f0f6fc; }
+  .hi-meta { font-size: 10px; color: #484f58; display: flex; justify-content: space-between; }
+  .hi-tags { display: flex; gap: 3px; }
+  .hi-tag { font-size: 9px; padding: 1px 5px; border-radius: 3px; background: #21262d; color: #8b949e; }
+
+  /* Live item special */
+  .hist-item.live-item .hi-title { color: #f0f6fc; }
+  .live-dot-inline {
+    display: inline-block;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: #3fb950;
+    margin-right: 5px;
+    animation: pulse 1.2s ease-in-out infinite;
+    vertical-align: middle;
+    margin-bottom: 1px;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* Main chat area */
+  .chat-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .chat-header {
+    padding: 12px 20px;
+    border-bottom: 1px solid #21262d;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+    background: #0d1017;
+  }
+  .ch-left { display: flex; align-items: center; gap: 10px; }
+  .ch-date { font-size: 13px; font-weight: 600; color: #f0f6fc; }
+  .ch-sub { font-size: 11px; color: #484f58; }
+  .ch-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .badge-live { background: #1c3d25; border: 1px solid #3fb950; color: #3fb950; }
+  .badge-past { background: #21262d; border: 1px solid #30363d; color: #8b949e; }
+  .ch-actions { display: flex; gap: 6px; }
+  .ch-btn {
+    padding: 5px 11px;
+    border-radius: 5px;
+    font-size: 11px;
+    background: #21262d;
+    border: 1px solid #30363d;
+    color: #8b949e;
+    cursor: pointer;
+  }
+  .ch-btn:hover { background: #30363d; color: #c9d1d9; }
+
+  /* Chat scroll */
+  .chat-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* Messages */
+  .msg-group { display: flex; flex-direction: column; gap: 2px; }
+
+  .msg-bubble {
+    max-width: 76%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    position: relative;
+  }
+
+  .msg-wrap-user {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 2px;
+  }
+  .msg-wrap-ai {
+    display: flex;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-bottom: 2px;
+    align-items: flex-end;
+  }
+
+  .msg-bubble.user-bubble {
+    background: #312e81;
+    color: #e0d7ff;
+    border-radius: 14px 14px 4px 14px;
+  }
+  .msg-bubble.ai-bubble {
+    background: #161b22;
+    border: 1px solid #21262d;
+    color: #c9d1d9;
+    border-radius: 14px 14px 14px 4px;
+  }
+
+  .ai-avatar {
+    width: 26px; height: 26px;
+    border-radius: 8px;
+    background: linear-gradient(135deg,#312e81,#7c3aed);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: white;
+    flex-shrink: 0;
+    margin-bottom: 2px;
+  }
+
+  .msg-ts {
+    font-size: 10px;
+    color: #484f58;
+    margin: 1px 4px;
+  }
+  .ts-right { text-align: right; }
+  .ts-left { text-align: left; margin-left: 34px; }
+
+  .tool-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 7px;
+    padding: 4px 9px;
+    background: #312e8122;
+    border: 1px solid #312e8155;
+    border-radius: 5px;
+    font-size: 10px;
+    color: #a78bfa;
+  }
+
+  .day-divider {
+    text-align: center;
+    font-size: 10px;
+    color: #484f58;
+    margin: 18px 0 12px;
+    position: relative;
+  }
+  .day-divider::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: #21262d;
+  }
+  .day-divider span { position: relative; background: #0f1117; padding: 0 12px; }
+
+  /* Typing indicator */
+  .typing-wrap { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 8px; }
+  .typing-bubble {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 14px 14px 14px 4px;
+    padding: 12px 16px;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .t-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #484f58;
+  }
+  .t-dot:nth-child(1){animation: td 1.2s 0s infinite}
+  .t-dot:nth-child(2){animation: td 1.2s 0.2s infinite}
+  .t-dot:nth-child(3){animation: td 1.2s 0.4s infinite}
+  @keyframes td { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-5px)} }
+
+  /* Input bar */
+  .chat-input-wrap {
+    padding: 14px 20px;
+    border-top: 1px solid #21262d;
+    background: #0d1017;
+    flex-shrink: 0;
+  }
+  .input-note {
+    font-size: 10px;
+    color: #484f58;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .input-note .dot { width: 5px; height: 5px; border-radius: 50%; background: #3fb950; animation: pulse 1.2s ease-in-out infinite; display: inline-block; }
+  .chat-input-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+  }
+  .chat-input {
+    flex: 1;
+    padding: 10px 14px;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    color: #f0f6fc;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    resize: none;
+    min-height: 42px;
+    max-height: 120px;
+    line-height: 1.5;
+    transition: border-color 0.15s;
+  }
+  .chat-input:focus { border-color: #7c3aed; }
+  .chat-input::placeholder { color: #484f58; }
+  .send-btn {
+    padding: 10px 16px;
+    background: #7c3aed;
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 600;
+    flex-shrink: 0;
+    align-self: flex-end;
+    transition: background 0.15s;
+  }
+  .send-btn:hover { background: #6d28d9; }
+  .send-btn:active { background: #5b21b6; }
+  .mic-btn {
+    padding: 10px 12px;
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    color: #8b949e;
+    font-size: 15px;
+    cursor: pointer;
+    flex-shrink: 0;
+    align-self: flex-end;
+    transition: all 0.15s;
+  }
+  .mic-btn:hover { background: #312e81; border-color: #7c3aed; color: #a78bfa; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #21262d; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #30363d; }
+</style>
+</head>
+<body>
+
+<!-- History sidebar -->
+<div class="history-sidebar">
+  <div class="hs-header">
+    <div class="hs-brand">
+      <div class="hs-avatar">Z</div>
+      <div>
+        <div class="hs-agentname">Zai</div>
+        <div class="hs-sub">Your AI Agent</div>
+      </div>
+    </div>
+    <div class="hs-search">
+      <span class="search-icon">⌕</span>
+      <input type="text" placeholder="Search conversations..." id="histSearch">
+    </div>
+  </div>
+
+  <div class="hs-list">
+
+    <div class="day-group">
+      <div class="day-label">Today — Jun 6</div>
+
+      <div class="hist-item live-item active" onclick="switchDay(this,'today-live')">
+        <div class="hi-title"><span class="live-dot-inline"></span>Contact form for homepage</div>
+        <div class="hi-meta">
+          <span>11:42 AM</span>
+          <div class="hi-tags"><span class="hi-tag">canvas</span></div>
+        </div>
+      </div>
+
+      <div class="hist-item" onclick="switchDay(this,'today-morning')">
+        <div class="hi-title">Hero headline + button color</div>
+        <div class="hi-meta">
+          <span>10:14 AM</span>
+          <div class="hi-tags"><span class="hi-tag">canvas</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="day-group">
+      <div class="day-label">Yesterday — Jun 5</div>
+
+      <div class="hist-item" onclick="switchDay(this,'yesterday-evening')">
+        <div class="hi-title">DTF upload page design</div>
+        <div class="hi-meta">
+          <span>10:03 PM</span>
+          <div class="hi-tags"><span class="hi-tag">design</span></div>
+        </div>
+      </div>
+
+      <div class="hist-item" onclick="switchDay(this,'yesterday-afternoon')">
+        <div class="hi-title">Dark-themed login form</div>
+        <div class="hi-meta">
+          <span>2:18 PM</span>
+          <div class="hi-tags"><span class="hi-tag">canvas</span></div>
+        </div>
+      </div>
+
+      <div class="hist-item" onclick="switchDay(this,'yesterday-morning')">
+        <div class="hi-title">Brand report — roofing SEO</div>
+        <div class="hi-meta">
+          <span>9:05 AM</span>
+          <div class="hi-tags"><span class="hi-tag">report</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="day-group">
+      <div class="day-label">Jun 4</div>
+
+      <div class="hist-item" onclick="switchDay(this,'jun4-evening')">
+        <div class="hi-title">Lo-fi playlist — working music</div>
+        <div class="hi-meta">
+          <span>4:40 PM</span>
+          <div class="hi-tags"><span class="hi-tag">music</span></div>
+        </div>
+      </div>
+
+      <div class="hist-item" onclick="switchDay(this,'jun4-morning')">
+        <div class="hi-title">Login form with social auth</div>
+        <div class="hi-meta">
+          <span>8:42 AM</span>
+          <div class="hi-tags"><span class="hi-tag">canvas</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="day-group">
+      <div class="day-label">Jun 3</div>
+      <div class="hist-item" onclick="switchDay(this,'jun3')">
+        <div class="hi-title">Website homepage setup</div>
+        <div class="hi-meta"><span>3:12 PM</span></div>
+      </div>
+      <div class="hist-item" onclick="switchDay(this,'jun3-2')">
+        <div class="hi-title">Play some background music</div>
+        <div class="hi-meta"><span>11:20 AM</span></div>
+      </div>
+    </div>
+
+    <div class="day-group">
+      <div class="day-label">Jun 2</div>
+      <div class="hist-item" onclick="switchDay(this,'jun2')">
+        <div class="hi-title">Getting started — first setup</div>
+        <div class="hi-meta"><span>2:05 PM</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Chat main -->
+<div class="chat-main">
+
+  <div class="chat-header" id="chatHeader">
+    <div class="ch-left">
+      <div>
+        <div class="ch-date" id="chatTitle">Today — June 6, 2026</div>
+        <div class="ch-sub" id="chatSub">6 messages this session</div>
+      </div>
+      <div class="ch-badge badge-live" id="liveBadge"><span class="live-dot-inline"></span>Live</div>
+    </div>
+    <div class="ch-actions">
+      <div class="ch-btn">↗ Open Full Chat</div>
+      <div class="ch-btn">Export</div>
+    </div>
+  </div>
+
+  <div class="chat-scroll" id="chatScroll">
+
+    <div class="day-divider" id="dayDivider"><span>Today — Jun 6, 2026</span></div>
+
+    <!-- Morning exchange -->
+    <div class="msg-wrap-user">
+      <div class="msg-bubble user-bubble">hey can you update my homepage, change the hero headline to "Fast Roofing, Every Time"</div>
+    </div>
+    <div class="msg-ts ts-right">10:14 AM</div>
+
+    <div class="msg-wrap-ai">
+      <div class="ai-avatar">Z</div>
+      <div class="msg-bubble ai-bubble">
+        Got it! I'm updating the hero headline on your homepage to "Fast Roofing, Every Time" right now.
+        <div class="tool-pill">🎨 canvas-page · homepage.html updated</div>
+      </div>
+    </div>
+    <div class="msg-ts ts-left">10:14 AM · 3.2s</div>
+
+    <div class="msg-wrap-user">
+      <div class="msg-bubble user-bubble">make the button red not blue</div>
+    </div>
+    <div class="msg-ts ts-right">10:22 AM</div>
+
+    <div class="msg-wrap-ai">
+      <div class="ai-avatar">Z</div>
+      <div class="msg-bubble ai-bubble">
+        Done! The CTA button is now red. Looks sharp against the dark background.
+        <div class="tool-pill">🎨 canvas-page · button color updated</div>
+      </div>
+    </div>
+    <div class="msg-ts ts-left">10:22 AM · 2.1s</div>
+
+    <!-- Current live exchange -->
+    <div class="msg-wrap-user" id="liveUserMsg">
+      <div class="msg-bubble user-bubble">can you add a contact form to the bottom of the page</div>
+    </div>
+    <div class="msg-ts ts-right" id="liveUserTs">11:42 AM · Just now</div>
+
+    <!-- Typing indicator -->
+    <div class="typing-wrap" id="typingIndicator">
+      <div class="ai-avatar">Z</div>
+      <div class="typing-bubble">
+        <div class="t-dot"></div>
+        <div class="t-dot"></div>
+        <div class="t-dot"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Input bar -->
+  <div class="chat-input-wrap">
+    <div class="input-note">
+      <span class="dot"></span>
+      Messages sent here go directly to Zai — same as speaking. Updates appear in your voice chat too.
+    </div>
+    <div class="chat-input-row">
+      <textarea class="chat-input" id="msgInput" placeholder="Type a message or ask Zai anything..." rows="1"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <div class="mic-btn" title="Switch to voice" onclick="alert('Would activate voice mode in OVU')">🎤</div>
+      <button class="send-btn" onclick="sendMessage()">Send ↑</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const histories = {
+  'today-live': {
+    title: 'Today — June 6, 2026',
+    sub: '6 messages this session',
+    live: true,
+    divider: 'Today — Jun 6, 2026',
+    messages: [
+      {role:'user',text:'hey can you update my homepage, change the hero headline to "Fast Roofing, Every Time"',ts:'10:14 AM'},
+      {role:'ai',text:'Got it! I\'m updating the hero headline on your homepage to "Fast Roofing, Every Time" right now.',ts:'10:14 AM · 3.2s',tool:'🎨 canvas-page · homepage.html updated'},
+      {role:'user',text:'make the button red not blue',ts:'10:22 AM'},
+      {role:'ai',text:'Done! The CTA button is now red. Looks sharp against the dark background.',ts:'10:22 AM · 2.1s',tool:'🎨 canvas-page · button color updated'},
+      {role:'user',text:'can you add a contact form to the bottom of the page',ts:'11:42 AM · Just now',live:true},
+    ]
+  },
+  'today-morning': {
+    title: 'Today Morning — Jun 6',
+    sub: '4 messages',
+    live: false,
+    divider: 'Jun 6, 2026 — 10:14 AM',
+    messages: [
+      {role:'user',text:'hey can you update my homepage, change the hero headline to "Fast Roofing, Every Time"',ts:'10:14 AM'},
+      {role:'ai',text:'Got it! I\'m updating the hero headline on your homepage to "Fast Roofing, Every Time" right now.',ts:'10:14 AM · 3.2s',tool:'🎨 canvas-page · homepage.html updated'},
+      {role:'user',text:'make the button red not blue',ts:'10:22 AM'},
+      {role:'ai',text:'Done! The CTA button is now red. Looks sharp against the dark background.',ts:'10:22 AM · 2.1s',tool:'🎨 canvas-page · button color updated'},
+    ]
+  },
+  'yesterday-evening': {
+    title: 'Yesterday Evening — Jun 5',
+    sub: '5 messages',
+    live: false,
+    divider: 'Jun 5, 2026 — 10:03 PM',
+    messages: [
+      {role:'user',text:'can you build a DTF upload page for customer orders?',ts:'10:03 PM'},
+      {role:'ai',text:'Absolutely! I\'ll create a DTF upload page with drag-and-drop file upload, job specs form, and an order summary panel.',ts:'10:03 PM · 4.1s',tool:'🎨 canvas-page · dtf-upload.html created'},
+      {role:'user',text:'looks great, can you add a price estimator?',ts:'10:18 PM'},
+      {role:'ai',text:'Sure! I\'ve added a live price estimator that calculates based on quantity, size, and print type. It updates as they fill in the form.',ts:'10:19 PM · 5.8s',tool:'🎨 canvas-page · price estimator added'},
+    ]
+  },
+  'yesterday-afternoon': {
+    title: 'Yesterday — Jun 5',
+    sub: '4 messages',
+    live: false,
+    divider: 'Jun 5, 2026 — 2:18 PM',
+    messages: [
+      {role:'user',text:'make the login form dark themed and add a forgot password link',ts:'2:18 PM'},
+      {role:'ai',text:'Updating the login form with a dark theme now. I\'ll add a "Forgot Password?" link below the password field with a subtle gradient background.',ts:'2:18 PM · 2.8s',tool:'🎨 canvas-page · login form updated'},
+      {role:'user',text:'perfect, love it',ts:'2:20 PM'},
+      {role:'ai',text:'Glad you like it! The dark theme really makes the form pop. Let me know if you want to tweak anything else.',ts:'2:20 PM · 1.2s'},
+    ]
+  },
+  'yesterday-morning': {
+    title: 'Yesterday Morning — Jun 5',
+    sub: '3 messages',
+    live: false,
+    divider: 'Jun 5, 2026 — 9:05 AM',
+    messages: [
+      {role:'user',text:'generate a brand report for my roofing company',ts:'9:05 AM'},
+      {role:'ai',text:'Generating your brand report now — pulling your Google Business Profile, website rankings, social presence, and competitor analysis. This takes about 30 seconds.',ts:'9:05 AM · 2.1s',tool:'📊 brand-report · dataforseo · serper'},
+      {role:'ai',text:'Your brand report is ready! Highlights: You\'re ranking #3 for "roofing contractor [city]", your GMB has 4.8 stars with 42 reviews, and there\'s a gap on Facebook (3 months since last post).',ts:'9:36 AM · 18.4s',tool:'📄 canvas-page · brand-report-brad.html created'},
+    ]
+  },
+  'jun4-evening': {
+    title: 'Jun 4 — Afternoon',
+    sub: '2 messages',
+    live: false,
+    divider: 'Jun 4, 2026 — 4:40 PM',
+    messages: [
+      {role:'user',text:'play me something calm, lo-fi vibes',ts:'4:40 PM'},
+      {role:'ai',text:'Playing some chill lo-fi for you now 🎵 Let me know if you want something more upbeat or a different vibe.',ts:'4:40 PM · 1.9s',tool:'🎵 suno · lo-fi playlist started'},
+    ]
+  },
+  'jun4-morning': {
+    title: 'Jun 4 — Morning',
+    sub: '4 messages',
+    live: false,
+    divider: 'Jun 4, 2026 — 8:42 AM',
+    messages: [
+      {role:'user',text:'create a login form for my website with email and social auth options',ts:'8:42 AM'},
+      {role:'ai',text:'I\'ll create a premium login form with email/password fields plus Google and GitHub social login buttons. The design will use glassmorphism with a centered card layout.',ts:'8:42 AM · 4.5s',tool:'🎨 canvas-page · premium-web-design'},
+      {role:'user',text:'nice! can you also add apple sign in',ts:'8:59 AM'},
+      {role:'ai',text:'Done! I\'ve added Apple Sign In alongside Google and GitHub. All three buttons are styled consistently and properly spaced.',ts:'8:59 AM · 3.1s',tool:'🎨 canvas-page · Apple button added'},
+    ]
+  },
+  'jun3': {
+    title: 'Jun 3 — Afternoon',
+    sub: '3 messages',
+    live: false,
+    divider: 'Jun 3, 2026 — 3:12 PM',
+    messages: [
+      {role:'user',text:'can you set up my homepage?',ts:'3:12 PM'},
+      {role:'ai',text:'Sure! I\'ll build you a modern homepage with a hero section, services, testimonials, and a call-to-action. What\'s your company name and main service?',ts:'3:12 PM · 2.2s'},
+      {role:'user',text:'Brad\'s Roofing, we do residential and commercial roofing in the GTA',ts:'3:13 PM'},
+      {role:'ai',text:'Perfect! Building your homepage for Brad\'s Roofing now — GTA-focused, highlighting residential and commercial services.',ts:'3:14 PM · 5.6s',tool:'🎨 canvas-page · homepage.html created'},
+    ]
+  },
+  'jun3-2': {
+    title: 'Jun 3 — Morning',
+    sub: '2 messages',
+    live: false,
+    divider: 'Jun 3, 2026 — 11:20 AM',
+    messages: [
+      {role:'user',text:'play some background music while I work',ts:'11:20 AM'},
+      {role:'ai',text:'Putting on some focused background music for you 🎵 Ambient and instrumental — good for productivity.',ts:'11:20 AM · 1.7s',tool:'🎵 suno · ambient playlist'},
+    ]
+  },
+  'jun2': {
+    title: 'Jun 2 — First Setup',
+    sub: '5 messages',
+    live: false,
+    divider: 'Jun 2, 2026 — First Conversation',
+    messages: [
+      {role:'user',text:'hello! what can you do?',ts:'2:05 PM'},
+      {role:'ai',text:'Hi Brad! I\'m Zai, your personal AI agent. I can build canvas pages and web UIs, create music, run brand and SEO reports, manage your CRM, and a lot more. What would you like to work on first?',ts:'2:05 PM · 2.3s'},
+      {role:'user',text:'cool, let\'s start with my website',ts:'2:07 PM'},
+      {role:'ai',text:'Let\'s do it! Tell me about your business and what kind of website you need.',ts:'2:07 PM · 1.4s'},
+    ]
+  },
+};
+
+function switchDay(el, key) {
+  document.querySelectorAll('.hist-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+
+  const data = histories[key];
+  if (!data) return;
+
+  document.getElementById('chatTitle').textContent = data.title;
+  document.getElementById('chatSub').textContent = data.sub;
+
+  const badge = document.getElementById('liveBadge');
+  if (data.live) {
+    badge.className = 'ch-badge badge-live';
+    badge.innerHTML = '<span class="live-dot-inline"></span>Live';
+  } else {
+    badge.className = 'ch-badge badge-past';
+    badge.textContent = 'Past conversation';
+  }
+
+  const scroll = document.getElementById('chatScroll');
+  let html = `<div class="day-divider"><span>${data.divider}</span></div>`;
+
+  data.messages.forEach(m => {
+    if (m.role === 'user') {
+      html += `
+        <div class="msg-wrap-user">
+          <div class="msg-bubble user-bubble">${m.text}</div>
+        </div>
+        <div class="msg-ts ts-right">${m.ts}</div>
+      `;
+    } else {
+      html += `
+        <div class="msg-wrap-ai">
+          <div class="ai-avatar">Z</div>
+          <div class="msg-bubble ai-bubble">${m.text}${m.tool ? `<div class="tool-pill">${m.tool}</div>` : ''}</div>
+        </div>
+        <div class="msg-ts ts-left">${m.ts}</div>
+      `;
+    }
+  });
+
+  if (data.live) {
+    html += `
+      <div class="typing-wrap" id="typingIndicator">
+        <div class="ai-avatar">Z</div>
+        <div class="typing-bubble">
+          <div class="t-dot"></div><div class="t-dot"></div><div class="t-dot"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  scroll.innerHTML = html;
+  scroll.scrollTop = scroll.scrollHeight;
+
+  // Show/hide input for live vs past
+  document.querySelector('.chat-input-wrap').style.display = data.live ? '' : '';
+  if (!data.live) {
+    document.querySelector('.input-note').innerHTML = `<span style="color:#484f58">📅 Past conversation — read-only view. <a href="#" style="color:#a78bfa" onclick="switchDay(document.querySelector('.live-item'),'today-live');return false;">Jump to live chat →</a></span>`;
+  } else {
+    document.querySelector('.input-note').innerHTML = `<span class="dot" style="display:inline-block;width:5px;height:5px;border-radius:50%;background:#3fb950;animation:pulse 1.2s ease-in-out infinite;"></span> Messages sent here go directly to Zai — same as speaking. Updates appear in your voice chat too.`;
+  }
+}
+
+function sendMessage() {
+  const input = document.getElementById('msgInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  // Add user message
+  const scroll = document.getElementById('chatScroll');
+  const typing = scroll.querySelector('#typingIndicator');
+
+  const now = new Date();
+  const ts = now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}) + ' · Just now';
+
+  const userHtml = `
+    <div class="msg-wrap-user">
+      <div class="msg-bubble user-bubble">${text}</div>
+    </div>
+    <div class="msg-ts ts-right">${ts}</div>
+  `;
+
+  if (typing) {
+    typing.insertAdjacentHTML('beforebegin', userHtml);
+  } else {
+    scroll.insertAdjacentHTML('beforeend', userHtml);
+    // Add typing indicator
+    scroll.insertAdjacentHTML('beforeend', `
+      <div class="typing-wrap" id="typingIndicator">
+        <div class="ai-avatar">Z</div>
+        <div class="typing-bubble">
+          <div class="t-dot"></div><div class="t-dot"></div><div class="t-dot"></div>
+        </div>
+      </div>
+    `);
+  }
+
+  input.value = '';
+  input.style.height = 'auto';
+  scroll.scrollTop = scroll.scrollHeight;
+
+  // Simulate response after delay
+  setTimeout(() => {
+    const typer = document.getElementById('typingIndicator');
+    const responses = [
+      "I'm on it! Give me just a moment.",
+      "Working on that now for you.",
+      "Sure thing! I'll take care of that right away.",
+      "Got it — making that change now.",
+    ];
+    const reply = responses[Math.floor(Math.random() * responses.length)];
+    const rts = new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}) + ' · 2.4s';
+
+    const aiHtml = `
+      <div class="msg-wrap-ai">
+        <div class="ai-avatar">Z</div>
+        <div class="msg-bubble ai-bubble">${reply}</div>
+      </div>
+      <div class="msg-ts ts-left">${rts}</div>
+    `;
+
+    if (typer) {
+      typer.outerHTML = aiHtml + `
+        <div class="typing-wrap" id="typingIndicator">
+          <div class="ai-avatar">Z</div>
+          <div class="typing-bubble">
+            <div class="t-dot"></div><div class="t-dot"></div><div class="t-dot"></div>
+          </div>
+        </div>
+      `;
+    }
+    scroll.scrollTop = scroll.scrollHeight;
+  }, 1800);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// Scroll to bottom on load
+document.getElementById('chatScroll').scrollTop = 99999;
+</script>
+
+</body>
+</html>
