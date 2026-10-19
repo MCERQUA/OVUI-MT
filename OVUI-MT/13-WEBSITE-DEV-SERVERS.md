@@ -186,7 +186,7 @@ postgres-<user>:
     - /mnt/clients/<user>/webdev/<project>/pgdata:/var/lib/postgresql/data
   environment:
     POSTGRES_USER: webdev
-    POSTGRES_PASSWORD: webdev_dev_2026
+    POSTGRES_PASSWORD: [REDACTED:POSTGRES_PASSWORD fp 7e9372]
     POSTGRES_DB: webdev
 ```
 
